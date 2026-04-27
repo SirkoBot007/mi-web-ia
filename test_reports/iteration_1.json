@@ -1,0 +1,55 @@
+{
+  "summary": "Comprehensive testing of 11 QA bug fixes for PropNex CRM. All critical fixes verified. One minor issue with dashboard pie chart legend labels not using Title Case.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Dashboard - Lead Sources Pie Chart Legend",
+        "issue": "Legend labels show lowercase source names ('cold call', 'csv import', 'website') instead of Title Case. This is because database has old leads with lowercase source values and the Dashboard chart doesn't apply toTitleCase() to legend labels.",
+        "selector": ".recharts-legend-item-text",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "login_admin": "✅ PASS",
+    "settings_profile_email_disabled": "✅ PASS - email input disabled, '(cannot be changed)' helper text shown",
+    "settings_profile_save_button": "✅ PASS - save-profile-btn present, handleSaveProfile calls /api/users/{id}",
+    "settings_team_role_dropdown": "✅ PASS - 4 role-select-{user_id} dropdowns present for other members",
+    "settings_ai_model_dropdown": "✅ PASS - ai-model-select shows 'GPT-5.2 (OpenAI)', pre-selected",
+    "settings_lead_capture_open_button": "✅ PASS - open-capture-url-btn present next to copy button",
+    "leads_source_filter_title_case": "✅ PASS - Website, Cold Call, Public Form shown in Title Case",
+    "leads_source_column_title_case": "✅ PASS - Source column shows Title Case values",
+    "add_lead_source_dropdown": "✅ PASS - Modal source dropdown shows Title Case options from workspace config",
+    "lead_detail_delete_btn_admin": "✅ PASS - delete-lead-btn visible for admin",
+    "lead_detail_delete_btn_agent": "✅ PASS - delete-lead-btn NOT visible for agent",
+    "delete_lead_dialog": "✅ PASS - confirm dialog with cancel-delete-lead-btn and confirm-delete-lead-btn",
+    "pipeline_7_stages": "✅ PASS - 7 stages from workspace config shown: Inquiry, Viewing, Offer, Negotiation, Contract, Closed Won, Closed Lost",
+    "dashboard_pie_chart_height": "✅ PASS - Lead Sources chart height is 220px (verified via DOM)",
+    "dashboard_pie_labels_visible": "✅ PASS - Percentage labels (27%, 20%, 13%) visible on pie",
+    "property_detail_link_lead_btn": "✅ PASS - link-lead-btn present for admin/manager",
+    "property_detail_link_lead_search": "✅ PASS - link-lead-search input works, shows results",
+    "property_detail_link_lead_create_deal": "✅ PASS - Linked lead appears in Linked Leads section",
+    "ai_model_labels": "✅ PASS - Backend returns labels like 'GPT-5.2 (OpenAI)', 'GPT-4o (OpenAI)'",
+    "lead_sources_title_case_backend": "✅ PASS - workspace config stores ['Website', 'Referral', 'Social', 'Cold Call', 'CSV Import', 'Public Form']"
+  },
+  "test_report_links": ["/app/test_reports/iteration_1.json"],
+  "action_items": [
+    "MINOR: Dashboard Lead Sources pie chart legend labels show lowercase (from DB stored values). Consider applying toTitleCase() to legend labels in Dashboard component to match the leads table display."
+  ],
+  "critical_code_review_comments": [
+    "Dashboard.tsx likely doesn't apply toTitleCase() to pie chart legend labels - source values stored in DB as lowercase override the Title Case display",
+    "Leads.tsx uses toTitleCase() on source values for display but DB may have old lowercase values - the workspace config sources are Title Case which is correct for new leads"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "95%"},
+  "seed_data_creation": "No new seed data created during testing",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 11 bug fixes verified. Key testids: delete-lead-btn, confirm-delete-lead-btn, cancel-delete-lead-btn, save-profile-btn, profile-email (disabled), role-select-{user_id}, open-capture-url-btn, ai-model-select, link-lead-btn, link-lead-search. Admin/manager see delete btn, agents don't. Pipeline shows 7 stages from workspace config. Sources in Title Case from workspace config."
+}

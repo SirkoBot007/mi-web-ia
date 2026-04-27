@@ -1,0 +1,9 @@
+{
+  "name": "lead-gen-template-e2e",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^25.5.0",
+    "typescript": "^5.9.3"
+  }
+}

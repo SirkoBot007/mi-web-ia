@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "./dist",
+    "noEmit": true
+  },
+  "include": ["e2e/**/*.ts", "fixtures/**/*.ts", "playwright.config.ts"]
+}
