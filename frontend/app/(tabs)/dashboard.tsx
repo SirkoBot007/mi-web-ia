@@ -15,7 +15,10 @@ export default function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = async () => {
-    try { const d = await api.dashboard(); setData(d); }
+    try {
+      const [d, mm] = await Promise.all([api.dashboard(), api.metrics().catch(() => null)]);
+      setData({ ...d, _metrics: mm });
+    }
     catch (e) { console.warn(e); } finally { setLoading(false); setRefreshing(false); }
   };
 
@@ -48,6 +51,29 @@ export default function Dashboard() {
           <MetricCard label="Expedientes" value={m.expedientes_activos ?? 0} icon="folder-open" onPress={() => router.push("/(tabs)/expedientes")} />
           <MetricCard label="Total leads" value={m.leads_total ?? 0} icon="trending-up" onPress={() => router.push("/(tabs)/leads")} />
         </View>
+
+        {data?._metrics && (
+          <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.md }}>
+              <Ionicons name="stats-chart" size={16} color={colors.brand} />
+              <H2>Conversión</H2>
+            </View>
+            <View style={{ flexDirection: "row", gap: spacing.md }}>
+              <View style={[styles.metric, { flex: 1, backgroundColor: colors.brand }]}>
+                <Text style={{ color: "#fff", fontSize: 26, fontWeight: "700", letterSpacing: -0.5 }}>{data._metrics.tasa_conversion}%</Text>
+                <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 12 }}>Tasa conversión</Text>
+              </View>
+              <View style={[styles.metric, { flex: 1 }]}>
+                <Text style={styles.metricValue}>{data._metrics.tiempo_medio_conversion_dias ?? "—"}{data._metrics.tiempo_medio_conversion_dias != null ? "d" : ""}</Text>
+                <Text style={styles.metricLabel}>Tiempo medio</Text>
+              </View>
+              <View style={[styles.metric, { flex: 1 }]}>
+                <Text style={[styles.metricValue, data._metrics.tareas_vencidas > 0 && { color: colors.error }]}>{data._metrics.tareas_vencidas}</Text>
+                <Text style={styles.metricLabel}>Tareas vencidas</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {data?.leads_prioridad_alta?.length > 0 && (
           <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>

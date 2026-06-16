@@ -26,6 +26,10 @@ JWT_EXPIRE_HOURS = 24 * 7
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
+# Roles
+ADMIN = "admin"; ABOGADO = "abogado"; ASISTENTE = "asistente"; CLIENTE = "cliente"
+STAFF_ROLES = {ADMIN, ABOGADO, ASISTENTE}
+
 app = FastAPI(title="LegalFlow AI CRM")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
@@ -179,6 +183,87 @@ async def call_gpt(system_msg: str, user_msg: str) -> str:
 
 DISCLAIMER = "\n\n⚠️ Borrador generado por IA. El profesional debe revisar siempre el contenido antes de usarlo."
 
+# ---------- Audit log ----------
+async def log_activity(user: Dict[str, Any], action: str, target_type: str, target_id: Optional[str] = None, target_label: Optional[str] = None, detail: Optional[str] = None):
+    """Registro de auditoría para acciones sensibles."""
+    try:
+        entry = {
+            "id": new_id(),
+            "action": action,
+            "user_id": user.get("id"),
+            "user_name": user.get("name"),
+            "user_role": user.get("role"),
+            "target_type": target_type,
+            "target_id": target_id,
+            "target_label": target_label,
+            "detail": detail,
+            "created_at": now_iso(),
+        }
+        await db.activity_log.insert_one(entry)
+    except Exception:
+        logging.exception("audit log failed")
+
+# ---------- Permissions ----------
+def require_staff(user: Dict[str, Any]):
+    if user.get("role") not in STAFF_ROLES:
+        raise HTTPException(403, "Acceso restringido")
+
+def require_admin(user: Dict[str, Any]):
+    if user.get("role") != ADMIN:
+        raise HTTPException(403, "Solo administradores")
+
+def require_not_assistant_for_sensitive(user: Dict[str, Any]):
+    """Asistentes no pueden hacer acciones sensibles (delete)."""
+    if user.get("role") == ASISTENTE:
+        raise HTTPException(403, "Acción no permitida para asistentes")
+
+async def can_access_case(user: Dict[str, Any], case: Dict[str, Any]) -> bool:
+    role = user.get("role")
+    if role == ADMIN or role == ASISTENTE:
+        return True
+    if role == ABOGADO:
+        return case.get("lead_attorney_id") in (None, "", user.get("id"))
+    if role == CLIENTE:
+        client = await db.clients.find_one({"id": case.get("client_id")}, {"_id": 0})
+        return bool(client and client.get("email") == user.get("email"))
+    return False
+
+async def can_access_client(user: Dict[str, Any], client: Dict[str, Any]) -> bool:
+    role = user.get("role")
+    if role == ADMIN or role == ASISTENTE:
+        return True
+    if role == ABOGADO:
+        return client.get("assigned_attorney_id") in (None, "", user.get("id"))
+    if role == CLIENTE:
+        return client.get("email") == user.get("email")
+    return False
+
+# ---------- File parsing ----------
+def extract_text_from_file(content_b64: str, mime: str) -> str:
+    """Extrae texto plano de PDF/DOCX/TXT. Devuelve '' si no se puede."""
+    import base64
+    try:
+        raw = base64.b64decode(content_b64)
+    except Exception:
+        return ""
+    try:
+        if mime == "application/pdf" or mime.endswith("/pdf"):
+            from pypdf import PdfReader
+            from io import BytesIO
+            reader = PdfReader(BytesIO(raw))
+            return "\n".join((p.extract_text() or "") for p in reader.pages)[:15000]
+        if "word" in mime or mime.endswith(".document") or mime.endswith("docx"):
+            from docx import Document as DocxDoc
+            from io import BytesIO
+            d = DocxDoc(BytesIO(raw))
+            return "\n".join(p.text for p in d.paragraphs)[:15000]
+        if mime.startswith("text/"):
+            try: return raw.decode("utf-8", errors="ignore")[:15000]
+            except Exception: return ""
+    except Exception:
+        logging.exception("file parse failed")
+    return ""
+
 # ---------- AUTH ----------
 @api_router.post("/auth/register")
 async def register(data: UserCreate):
@@ -207,6 +292,7 @@ async def login(data: LoginIn):
     token = create_token(user["id"])
     user.pop("_id", None)
     user.pop("password_hash", None)
+    await log_activity(user, "login", "user", user["id"], user.get("email"), "Inicio de sesión")
     return {"token": token, "user": user}
 
 @api_router.get("/auth/me")
@@ -234,6 +320,7 @@ async def create_lead(data: LeadIn, user=Depends(get_current_user)):
     lead["ai_priority_reason"] = None
     await db.leads.insert_one(lead)
     lead.pop("_id", None)
+    await log_activity(user, "lead_create", "lead", lead["id"], lead.get("name"), f"Lead creado: {lead.get('matter_type','')}")
     return lead
 
 @api_router.get("/leads/{lead_id}")
@@ -252,7 +339,9 @@ async def update_lead(lead_id: str, data: LeadUpdate, user=Depends(get_current_u
 
 @api_router.delete("/leads/{lead_id}")
 async def delete_lead(lead_id: str, user=Depends(get_current_user)):
+    require_not_assistant_for_sensitive(user)
     await db.leads.delete_one({"id": lead_id})
+    await log_activity(user, "lead_delete", "lead", lead_id, None, None)
     return {"ok": True}
 
 @api_router.post("/leads/{lead_id}/convert")
@@ -272,8 +361,9 @@ async def convert_lead(lead_id: str, user=Depends(get_current_user)):
         "from_lead_id": lead_id,
     }
     await db.clients.insert_one(client_doc)
-    await db.leads.update_one({"id": lead_id}, {"$set": {"status": "cliente_ganado"}, "$push": {"history": {"at": now_iso(), "by": user["name"], "action": "Convertido a cliente"}}})
+    await db.leads.update_one({"id": lead_id}, {"$set": {"status": "cliente_ganado", "converted_at": now_iso()}, "$push": {"history": {"at": now_iso(), "by": user["name"], "action": "Convertido a cliente"}}})
     client_doc.pop("_id", None)
+    await log_activity(user, "lead_convert", "lead", lead_id, lead.get("name"), f"Lead convertido a cliente ({client_doc['id']})")
     return client_doc
 
 # ---------- CLIENTS ----------
@@ -329,6 +419,7 @@ async def create_case(data: CaseIn, user=Depends(get_current_user)):
     case["ai_summary"] = None
     await db.cases.insert_one(case)
     case.pop("_id", None)
+    await log_activity(user, "case_create", "case", case["id"], case.get("title"), f"Expediente abierto ({case['code']})")
     return case
 
 @api_router.get("/cases/{case_id}")
@@ -352,6 +443,7 @@ async def get_case(case_id: str, user=Depends(get_current_user)):
 async def update_case(case_id: str, data: CaseIn, user=Depends(get_current_user)):
     updates = {k: v for k, v in data.dict().items() if v is not None}
     await db.cases.update_one({"id": case_id}, {"$set": updates, "$push": {"timeline": {"at": now_iso(), "by": user["name"], "action": "Expediente actualizado"}}})
+    await log_activity(user, "case_update", "case", case_id, updates.get("title"), f"Actualizado: {', '.join(updates.keys())}")
     return await db.cases.find_one({"id": case_id}, {"_id": 0})
 
 # ---------- TASKS ----------
@@ -445,6 +537,7 @@ async def create_message(data: MessageIn, user=Depends(get_current_user)):
     m["read"] = False
     await db.messages.insert_one(m)
     m.pop("_id", None)
+    await log_activity(user, "message_send", "message", m["id"], data.client_id, m["content"][:60])
     return m
 
 # ---------- DASHBOARD ----------
@@ -495,6 +588,7 @@ async def ai_classify_lead(lead_id: str, user=Depends(get_current_user)):
     except Exception:
         pass
     await db.leads.update_one({"id": lead_id}, {"$set": {"ai_priority": prio, "ai_priority_reason": reason}})
+    await log_activity(user, "ai_classify_lead", "lead", lead_id, lead.get("name"), f"Prioridad IA: {prio}")
     return {"prioridad": prio, "razon": reason, "disclaimer": "Sugerencia generada por IA. Revise siempre."}
 
 @api_router.post("/ai/case-summary/{case_id}")
@@ -522,6 +616,7 @@ async def ai_case_summary(case_id: str, user=Depends(get_current_user)):
     summary = await call_gpt(sys, ctx)
     summary_final = summary + DISCLAIMER
     await db.cases.update_one({"id": case_id}, {"$set": {"ai_summary": summary_final, "ai_summary_at": now_iso()}})
+    await log_activity(user, "ai_case_summary", "case", case_id, case.get("title"), "Resumen IA generado")
     return {"summary": summary_final}
 
 @api_router.post("/ai/draft-email")
@@ -585,6 +680,193 @@ async def ai_search(data: AISearchIn, user=Depends(get_current_user)):
     except Exception:
         pass
     return out
+
+# ---------- V2: UPLOAD + TIMELINE + METRICS + AUDIT ----------
+
+class UploadDocumentIn(BaseModel):
+    name: str
+    mime: str
+    content_b64: str
+    case_id: Optional[str] = None
+    client_id: Optional[str] = None
+    category: Optional[str] = "general"
+
+@api_router.post("/documents/upload")
+async def upload_document(data: UploadDocumentIn, user=Depends(get_current_user)):
+    require_staff(user)
+    # decode size
+    import base64
+    try:
+        raw = base64.b64decode(data.content_b64)
+        size = len(raw)
+    except Exception:
+        raise HTTPException(400, "Archivo inválido")
+    if size > 6 * 1024 * 1024:
+        raise HTTPException(400, "Archivo demasiado grande (máx 6MB)")
+    text_content = extract_text_from_file(data.content_b64, data.mime)
+    # Auto AI extraction
+    extracted = None
+    if text_content.strip():
+        sys = "Eres un extractor de datos de documentos legales. Devuelve SIEMPRE JSON válido con esta forma: {\"nombres\":[...], \"fechas\":[...], \"entidades\":[...], \"importes\":[...], \"referencias\":[...]}. Si un campo no aplica, devuelve lista vacía."
+        raw_ai = await call_gpt(sys, text_content[:4000])
+        import re, json as _json
+        try:
+            m = re.search(r"\{.*\}", raw_ai, re.S)
+            if m:
+                extracted = _json.loads(m.group(0))
+        except Exception:
+            extracted = None
+    doc = {
+        "id": new_id(),
+        "name": data.name,
+        "category": data.category,
+        "case_id": data.case_id,
+        "client_id": data.client_id,
+        "mime": data.mime,
+        "content_b64": data.content_b64,
+        "file_size": size,
+        "text_content": text_content,
+        "extracted_data": extracted,
+        "extracted_at": now_iso() if extracted else None,
+        "uploaded_at": now_iso(),
+        "uploaded_by": user["name"],
+        "uploaded_by_id": user["id"],
+    }
+    await db.documents.insert_one(doc)
+    doc.pop("_id", None)
+    doc.pop("content_b64", None)
+    await log_activity(user, "document_upload", "document", doc["id"], data.name, f"{size//1024} KB · {data.mime}")
+    return doc
+
+@api_router.get("/documents/{doc_id}/download")
+async def download_document(doc_id: str, user=Depends(get_current_user)):
+    d = await db.documents.find_one({"id": doc_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "No encontrado")
+    # Client can only access own
+    if user.get("role") == CLIENTE:
+        if d.get("client_id"):
+            client = await db.clients.find_one({"id": d.get("client_id")}, {"_id": 0})
+            if not client or client.get("email") != user.get("email"):
+                raise HTTPException(403, "Sin acceso")
+        else:
+            raise HTTPException(403, "Sin acceso")
+    return {"name": d.get("name"), "mime": d.get("mime"), "content_b64": d.get("content_b64", "")}
+
+@api_router.get("/cases/{case_id}/timeline")
+async def case_timeline(case_id: str, user=Depends(get_current_user)):
+    case = await db.cases.find_one({"id": case_id}, {"_id": 0})
+    if not case:
+        raise HTTPException(404, "Expediente no encontrado")
+    if not await can_access_case(user, case):
+        raise HTTPException(403, "Sin acceso")
+    events_out: List[Dict[str, Any]] = []
+    # initial timeline embedded
+    for t in (case.get("timeline") or []):
+        events_out.append({"at": t.get("at"), "type": "estado", "by": t.get("by"), "detail": t.get("action")})
+    # notes
+    async for n in db.notes.find({"case_id": case_id}, {"_id": 0}):
+        events_out.append({"at": n.get("created_at"), "type": "nota", "by": n.get("author_name"), "detail": (n.get("content") or "")[:140]})
+    # documents
+    async for d in db.documents.find({"case_id": case_id}, {"_id": 0, "content_b64": 0}):
+        events_out.append({"at": d.get("uploaded_at"), "type": "documento", "by": d.get("uploaded_by"), "detail": f"Subido: {d.get('name')}"})
+    # tasks completed
+    async for t in db.tasks.find({"case_id": case_id, "completed": True}, {"_id": 0}):
+        events_out.append({"at": t.get("created_at"), "type": "tarea", "by": "—", "detail": f"Tarea completada: {t.get('title')}"})
+    # events
+    async for e in db.events.find({"case_id": case_id}, {"_id": 0}):
+        events_out.append({"at": e.get("datetime"), "type": "cita", "by": "—", "detail": e.get("title")})
+    # messages (audit)
+    async for m in db.messages.find({"client_id": case.get("client_id")}, {"_id": 0}):
+        events_out.append({"at": m.get("created_at"), "type": "mensaje", "by": m.get("from_name"), "detail": (m.get("content") or "")[:120]})
+    # sort desc
+    events_out.sort(key=lambda x: x.get("at") or "", reverse=True)
+    return {"case_id": case_id, "events": events_out}
+
+@api_router.get("/activity-log")
+async def list_activity_log(limit: int = 200, user=Depends(get_current_user)):
+    require_admin(user)
+    rows = await db.activity_log.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return rows
+
+@api_router.get("/metrics")
+async def metrics(user=Depends(get_current_user)):
+    require_staff(user)
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    # leads this month
+    leads_month = await db.leads.count_documents({"created_at": {"$gte": month_start}})
+    leads_total = await db.leads.count_documents({})
+    leads_won = await db.leads.count_documents({"status": "cliente_ganado"})
+    leads_lost = await db.leads.count_documents({"status": "cerrado_perdido"})
+    conv_rate = round((leads_won / leads_total * 100) if leads_total else 0, 1)
+    # avg conversion time (days)
+    converted = await db.leads.find({"converted_at": {"$exists": True}}, {"_id": 0, "created_at": 1, "converted_at": 1}).to_list(500)
+    avg_days = None
+    if converted:
+        from dateutil import parser as dtp
+        deltas = []
+        for c in converted:
+            try:
+                d1 = dtp.isoparse(c["created_at"]); d2 = dtp.isoparse(c["converted_at"])
+                deltas.append((d2 - d1).total_seconds() / 86400.0)
+            except Exception: pass
+        if deltas: avg_days = round(sum(deltas) / len(deltas), 1)
+    cases_active = await db.cases.count_documents({"status": "en_progreso"})
+    cases_closed = await db.cases.count_documents({"status": "cerrado"})
+    today_iso_str = now.isoformat()
+    tasks_overdue = await db.tasks.count_documents({"completed": False, "due_date": {"$lt": now.date().isoformat()}})
+    upcoming_events = await db.events.count_documents({"datetime": {"$gte": now.isoformat()}})
+    docs_total = await db.documents.count_documents({})
+    docs_month = await db.documents.count_documents({"uploaded_at": {"$gte": month_start}})
+    ai_uses_month = await db.activity_log.count_documents({"action": {"$regex": "^ai_"}, "created_at": {"$gte": month_start}})
+    recent_activity = await db.activity_log.find({}, {"_id": 0}).sort("created_at", -1).limit(10).to_list(10)
+    return {
+        "leads_mes": leads_month,
+        "leads_total": leads_total,
+        "leads_ganados": leads_won,
+        "leads_perdidos": leads_lost,
+        "tasa_conversion": conv_rate,
+        "tiempo_medio_conversion_dias": avg_days,
+        "expedientes_activos": cases_active,
+        "expedientes_cerrados": cases_closed,
+        "tareas_vencidas": tasks_overdue,
+        "proximas_citas": upcoming_events,
+        "documentos_total": docs_total,
+        "documentos_mes": docs_month,
+        "usos_ia_mes": ai_uses_month,
+        "actividad_reciente": recent_activity,
+    }
+
+@api_router.get("/reports/monthly")
+async def report_monthly(year: int, month: int, user=Depends(get_current_user)):
+    require_staff(user)
+    from datetime import datetime as _dt
+    start = _dt(year, month, 1, tzinfo=timezone.utc).isoformat()
+    if month == 12:
+        end = _dt(year + 1, 1, 1, tzinfo=timezone.utc).isoformat()
+    else:
+        end = _dt(year, month + 1, 1, tzinfo=timezone.utc).isoformat()
+    qrange = {"$gte": start, "$lt": end}
+    new_leads = await db.leads.count_documents({"created_at": qrange})
+    won = await db.leads.count_documents({"status": "cliente_ganado", "converted_at": qrange})
+    conv_rate = round((won / new_leads * 100) if new_leads else 0, 1)
+    cases_opened = await db.cases.count_documents({"created_at": qrange})
+    cases_closed = await db.cases.count_documents({"status": "cerrado", "created_at": qrange})
+    docs = await db.documents.count_documents({"uploaded_at": qrange})
+    ai_uses = await db.activity_log.count_documents({"action": {"$regex": "^ai_"}, "created_at": qrange})
+    messages = await db.messages.count_documents({"created_at": qrange})
+    return {
+        "periodo": f"{year}-{month:02d}",
+        "nuevos_leads": new_leads,
+        "clientes_ganados": won,
+        "tasa_conversion": conv_rate,
+        "expedientes_abiertos": cases_opened,
+        "expedientes_cerrados": cases_closed,
+        "documentos_subidos": docs,
+        "usos_ia": ai_uses,
+        "mensajes_intercambiados": messages,
+    }
 
 # ---------- SEED ----------
 @api_router.post("/seed")

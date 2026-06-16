@@ -72,6 +72,14 @@ export const api = {
   listDocuments: () => apiFetch<any[]>("/documents"),
   getDocument: (id: string) => apiFetch<any>(`/documents/${id}`),
   createDocument: (data: any) => apiFetch<any>("/documents", { method: "POST", body: JSON.stringify(data) }),
+  uploadDocument: (data: any) => apiFetch<any>("/documents/upload", { method: "POST", body: JSON.stringify(data) }),
+  downloadDocument: (id: string) => apiFetch<any>(`/documents/${id}/download`),
+
+  // v2
+  caseTimeline: (id: string) => apiFetch<any>(`/cases/${id}/timeline`),
+  metrics: () => apiFetch<any>("/metrics"),
+  monthlyReport: (year: number, month: number) => apiFetch<any>(`/reports/monthly?year=${year}&month=${month}`),
+  activityLog: (limit = 100) => apiFetch<any[]>(`/activity-log?limit=${limit}`),
 
   // messages
   listMessages: (client_id: string) => apiFetch<any[]>(`/messages/${client_id}`),

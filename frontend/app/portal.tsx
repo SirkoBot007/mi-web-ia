@@ -56,6 +56,23 @@ export default function Portal() {
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 120 }}>
+          {/* Hero summary */}
+          <View style={styles.hero}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Ionicons name="shield-checkmark" size={18} color={colors.brandSecondary} />
+              <Text style={styles.heroLabel}>SU DESPACHO</Text>
+            </View>
+            <Text style={styles.heroTitle}>LegalFlow</Text>
+            <Text style={styles.heroSub}>
+              {cases.length === 0 ? "Aún no tiene expedientes activos." :
+                cases.length === 1 ? "1 asunto en curso" : `${cases.length} asuntos en curso`}
+            </Text>
+            <View style={{ flexDirection: "row", gap: spacing.lg, marginTop: spacing.md }}>
+              <View><Text style={styles.heroStat}>{docs.length}</Text><Text style={styles.heroStatLabel}>Documentos</Text></View>
+              <View><Text style={styles.heroStat}>{msgs.length}</Text><Text style={styles.heroStatLabel}>Mensajes</Text></View>
+            </View>
+          </View>
+
           <Card>
             <H3>Estado de sus expedientes</H3>
             {cases.length === 0 ? <Muted style={{ marginTop: spacing.sm }}>No hay expedientes activos.</Muted> : cases.map((c) => (
@@ -64,7 +81,12 @@ export default function Portal() {
                 <View style={{ flex: 1 }}>
                   <Body>{c.title}</Body>
                   <Muted style={{ fontSize: 11 }}>{c.code} · Estado: {c.status}</Muted>
-                  {c.next_deadline && <Muted style={{ fontSize: 11, color: colors.warning }}>Próxima fecha: {c.next_deadline}</Muted>}
+                  {c.next_deadline && (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}>
+                      <Ionicons name="flag" size={11} color={colors.warning} />
+                      <Muted style={{ fontSize: 11, color: colors.warning }}>Próximo hito: {c.next_deadline}</Muted>
+                    </View>
+                  )}
                 </View>
               </View>
             ))}
@@ -112,4 +134,10 @@ const styles = StyleSheet.create({
   composer: { flexDirection: "row", gap: 8, padding: spacing.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: spacing.xl },
   input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
+  hero: { backgroundColor: colors.surfaceInverse, padding: spacing.xl, borderRadius: radius.lg },
+  heroLabel: { color: colors.brandSecondary, fontSize: 10, letterSpacing: 1.5, fontWeight: "600", marginLeft: 2 },
+  heroTitle: { color: "#fff", fontSize: 30, fontFamily: "Georgia", marginTop: 6, letterSpacing: -0.5 },
+  heroSub: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 4 },
+  heroStat: { color: "#fff", fontSize: 22, fontWeight: "700" },
+  heroStatLabel: { color: "rgba(255,255,255,0.6)", fontSize: 11, marginTop: 2, letterSpacing: 0.5 },
 });

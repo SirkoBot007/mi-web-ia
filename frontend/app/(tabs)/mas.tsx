@@ -12,12 +12,14 @@ export default function Mas() {
   const { user, logout } = useAuth();
 
   const items = [
-    { icon: "calendar-outline", label: "Calendario", route: "/calendario" },
-    { icon: "document-text-outline", label: "Documentos", route: "/documentos" },
-    { icon: "search-outline", label: "Búsqueda IA", route: "/busqueda" },
-    { icon: "mail-outline", label: "Redactor de Emails IA", route: "/redactor" },
-    { icon: "settings-outline", label: "Ajustes", route: "/ajustes" },
-  ];
+    { icon: "calendar-outline", label: "Calendario", route: "/calendario", roles: ["admin","abogado","asistente"] },
+    { icon: "document-text-outline", label: "Documentos", route: "/documentos", roles: ["admin","abogado","asistente"] },
+    { icon: "search-outline", label: "Búsqueda IA", route: "/busqueda", roles: ["admin","abogado","asistente"] },
+    { icon: "mail-outline", label: "Redactor de Emails IA", route: "/redactor", roles: ["admin","abogado","asistente"] },
+    { icon: "bar-chart-outline", label: "Reportes", route: "/reportes", roles: ["admin","abogado"] },
+    { icon: "shield-checkmark-outline", label: "Auditoría", route: "/auditoria", roles: ["admin"] },
+    { icon: "settings-outline", label: "Ajustes", route: "/ajustes", roles: ["admin","abogado","asistente","cliente"] },
+  ].filter(it => it.roles.includes(user?.role || ""));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceSecondary }} edges={["top"]}>
