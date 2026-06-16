@@ -22,7 +22,7 @@ export default function Mas() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceSecondary }} edges={["top"]}>
       <ScreenHeader title="Más" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 40 }}>
         <View style={styles.profile}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{user?.name?.[0]}</Text></View>
           <View style={{ flex: 1 }}>

@@ -32,7 +32,7 @@ export default function Dashboard() {
       <ScrollView
         testID="dashboard-screen"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View style={styles.header}>
           <Muted>Buen día,</Muted>
@@ -129,10 +129,10 @@ function MetricCard({ label, value, icon, onPress }: any) {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.surface },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   metricsRow: { flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  metric: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.border },
-  metricValue: { fontSize: 28, fontWeight: "700", color: colors.onSurface, marginTop: 8 },
-  metricLabel: { fontSize: 12, color: colors.onSurfaceSecondary, marginTop: 2 },
-  row: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, padding: spacing.md, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.border },
+  metric: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, shadowColor: "#0F172A", shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  metricValue: { fontSize: 26, fontWeight: "700", color: colors.onSurface, marginTop: 10, letterSpacing: -0.5 },
+  metricLabel: { fontSize: 12, color: colors.onSurfaceSecondary, marginTop: 2, letterSpacing: 0.1 },
+  row: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, padding: spacing.md, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
 });
