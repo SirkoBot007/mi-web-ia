@@ -239,30 +239,87 @@ async def can_access_client(user: Dict[str, Any], client: Dict[str, Any]) -> boo
     return False
 
 # ---------- File parsing ----------
-def extract_text_from_file(content_b64: str, mime: str) -> str:
-    """Extrae texto plano de PDF/DOCX/TXT. Devuelve '' si no se puede."""
-    import base64
+import re as _re
+import hashlib as _hashlib
+
+MAX_FILE_SIZE = 6 * 1024 * 1024  # 6 MB
+PDF_MAGIC = b"%PDF-"
+ZIP_MAGIC = b"PK\x03\x04"  # docx is a zip
+
+def sanitize_filename(name: str) -> str:
+    """Saneo defensivo: sin separadores, sin caracteres de control, max 120 chars, conserva extensión."""
+    if not name:
+        return "documento"
+    base = name.replace("\\", "/").split("/")[-1]  # strip path
+    base = _re.sub(r"[\x00-\x1f\x7f]", "", base)    # control chars
+    base = _re.sub(r"[<>:\"|?*]", "_", base)          # forbidden chars
+    base = base.strip(". ")
+    if not base:
+        base = "documento"
+    if len(base) > 120:
+        # preserve extension if present
+        dot = base.rfind(".")
+        if dot > 0 and len(base) - dot <= 8:
+            base = base[:120 - (len(base) - dot)] + base[dot:]
+        else:
+            base = base[:120]
+    return base
+
+def validate_file(raw: bytes, declared_mime: str) -> tuple[str, bool]:
+    """
+    Valida por magic bytes. Devuelve (mime_validado, ok).
+    Solo acepta PDF y DOCX en v2.
+    """
+    if raw.startswith(PDF_MAGIC):
+        return "application/pdf", True
+    if raw.startswith(ZIP_MAGIC):
+        # docx: zip que contiene [Content_Types].xml con word/
+        try:
+            from zipfile import ZipFile
+            from io import BytesIO
+            with ZipFile(BytesIO(raw)) as z:
+                names = z.namelist()
+                if "[Content_Types].xml" in names and any(n.startswith("word/") for n in names):
+                    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document", True
+        except Exception:
+            return "", False
+    return "", False
+
+def extract_text_from_file(raw: bytes, mime: str) -> tuple[str, str, Optional[str]]:
+    """
+    Extrae texto. Devuelve (text, status, error_brief).
+    status: 'ok' | 'partial' | 'failed' | 'empty'
+    """
     try:
-        raw = base64.b64decode(content_b64)
-    except Exception:
-        return ""
-    try:
-        if mime == "application/pdf" or mime.endswith("/pdf"):
+        if mime == "application/pdf":
             from pypdf import PdfReader
             from io import BytesIO
             reader = PdfReader(BytesIO(raw))
-            return "\n".join((p.extract_text() or "") for p in reader.pages)[:15000]
-        if "word" in mime or mime.endswith(".document") or mime.endswith("docx"):
+            pages_text = []
+            failed_pages = 0
+            for p in reader.pages:
+                try:
+                    pages_text.append(p.extract_text() or "")
+                except Exception:
+                    failed_pages += 1
+                    pages_text.append("")
+            text = "\n".join(pages_text)[:15000].strip()
+            if not text:
+                return "", "empty", "PDF sin texto extraíble (posiblemente escaneado)"
+            if failed_pages > 0:
+                return text, "partial", f"{failed_pages} página(s) no extraíble(s)"
+            return text, "ok", None
+        if mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
             from docx import Document as DocxDoc
             from io import BytesIO
             d = DocxDoc(BytesIO(raw))
-            return "\n".join(p.text for p in d.paragraphs)[:15000]
-        if mime.startswith("text/"):
-            try: return raw.decode("utf-8", errors="ignore")[:15000]
-            except Exception: return ""
-    except Exception:
-        logging.exception("file parse failed")
-    return ""
+            text = "\n".join(p.text for p in d.paragraphs)[:15000].strip()
+            if not text:
+                return "", "empty", "DOCX sin texto"
+            return text, "ok", None
+    except Exception as e:
+        return "", "failed", f"Error de parseo: {str(e)[:80]}"
+    return "", "failed", "Formato no soportado"
 
 # ---------- AUTH ----------
 @api_router.post("/auth/register")
@@ -303,6 +360,13 @@ async def me(user=Depends(get_current_user)):
 async def list_users(user=Depends(get_current_user)):
     users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(500)
     return users
+
+async def resolve_client_id_for_user(user: Dict[str, Any]) -> Optional[str]:
+    """Para rol cliente, devuelve el client_id vinculado por email (única vía actual)."""
+    if user.get("role") != CLIENTE:
+        return None
+    c = await db.clients.find_one({"email": user.get("email")}, {"_id": 0, "id": 1})
+    return c["id"] if c else None
 
 # ---------- LEADS ----------
 @api_router.get("/leads")
@@ -369,6 +433,11 @@ async def convert_lead(lead_id: str, user=Depends(get_current_user)):
 # ---------- CLIENTS ----------
 @api_router.get("/clients")
 async def list_clients(user=Depends(get_current_user)):
+    if user.get("role") == CLIENTE:
+        cid = await resolve_client_id_for_user(user)
+        if not cid: return []
+        c = await db.clients.find_one({"id": cid}, {"_id": 0})
+        return [c] if c else []
     return await db.clients.find({}, {"_id": 0}).sort("name", 1).to_list(1000)
 
 @api_router.post("/clients")
@@ -385,6 +454,8 @@ async def get_client(client_id: str, user=Depends(get_current_user)):
     c = await db.clients.find_one({"id": client_id}, {"_id": 0})
     if not c:
         raise HTTPException(404, "Cliente no encontrado")
+    if not await can_access_client(user, c):
+        raise HTTPException(403, "Sin acceso")
     cases = await db.cases.find({"client_id": client_id}, {"_id": 0}).to_list(200)
     docs = await db.documents.find({"client_id": client_id}, {"_id": 0, "content_b64": 0}).to_list(200)
     c["cases"] = cases
@@ -524,10 +595,20 @@ async def get_document(doc_id: str, user=Depends(get_current_user)):
 # ---------- MESSAGES (client portal) ----------
 @api_router.get("/messages/{client_id}")
 async def list_messages(client_id: str, user=Depends(get_current_user)):
+    # Cliente: solo puede leer mensajes de su propio client_id
+    if user.get("role") == CLIENTE:
+        own = await resolve_client_id_for_user(user)
+        if own != client_id:
+            raise HTTPException(403, "Sin acceso")
     return await db.messages.find({"client_id": client_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
 
 @api_router.post("/messages")
 async def create_message(data: MessageIn, user=Depends(get_current_user)):
+    # Cliente solo puede crear mensajes para sí mismo
+    if user.get("role") == CLIENTE:
+        own = await resolve_client_id_for_user(user)
+        if own != data.client_id:
+            raise HTTPException(403, "Sin acceso")
     m = data.dict()
     m["id"] = new_id()
     m["from_user_id"] = user["id"]
@@ -694,40 +775,70 @@ class UploadDocumentIn(BaseModel):
 @api_router.post("/documents/upload")
 async def upload_document(data: UploadDocumentIn, user=Depends(get_current_user)):
     require_staff(user)
-    # decode size
     import base64
+    # 1) decode + size guard
     try:
-        raw = base64.b64decode(data.content_b64)
-        size = len(raw)
+        raw = base64.b64decode(data.content_b64, validate=True)
     except Exception:
-        raise HTTPException(400, "Archivo inválido")
-    if size > 6 * 1024 * 1024:
-        raise HTTPException(400, "Archivo demasiado grande (máx 6MB)")
-    text_content = extract_text_from_file(data.content_b64, data.mime)
-    # Auto AI extraction
+        raise HTTPException(400, "Archivo inválido (base64 corrupto)")
+    size = len(raw)
+    if size == 0:
+        raise HTTPException(400, "Archivo vacío")
+    if size > MAX_FILE_SIZE:
+        raise HTTPException(400, f"Archivo demasiado grande (máx {MAX_FILE_SIZE // (1024*1024)} MB)")
+    # 2) magic-byte validation (NOT trusting client mime)
+    mime_validated, ok = validate_file(raw, data.mime or "")
+    if not ok:
+        raise HTTPException(400, "Solo se aceptan archivos PDF o DOCX")
+    # 3) sanitize filename + assign internal name
+    safe_original = sanitize_filename(data.name)
+    ext = ".pdf" if mime_validated == "application/pdf" else ".docx"
+    if not safe_original.lower().endswith(ext):
+        safe_original = safe_original + ext
+    internal_name = f"{new_id()}{ext}"
+    sha = _hashlib.sha256(raw).hexdigest()
+    # 4) verify access if case_id/client_id provided
+    if data.case_id:
+        cs = await db.cases.find_one({"id": data.case_id}, {"_id": 0})
+        if not cs or not await can_access_case(user, cs):
+            raise HTTPException(403, "Sin acceso al expediente")
+    if data.client_id:
+        cl = await db.clients.find_one({"id": data.client_id}, {"_id": 0})
+        if not cl or not await can_access_client(user, cl):
+            raise HTTPException(403, "Sin acceso al cliente")
+    # 5) extract text (never blocks save)
+    text_content, ext_status, ext_error = extract_text_from_file(raw, mime_validated)
+    # 6) AI extraction (best-effort)
     extracted = None
+    ai_error = None
     if text_content.strip():
-        sys = "Eres un extractor de datos de documentos legales. Devuelve SIEMPRE JSON válido con esta forma: {\"nombres\":[...], \"fechas\":[...], \"entidades\":[...], \"importes\":[...], \"referencias\":[...]}. Si un campo no aplica, devuelve lista vacía."
-        raw_ai = await call_gpt(sys, text_content[:4000])
-        import re, json as _json
         try:
+            sys = "Eres un extractor de datos de documentos legales. Devuelve SIEMPRE JSON válido con esta forma: {\"nombres\":[...], \"fechas\":[...], \"entidades\":[...], \"importes\":[...], \"referencias\":[...]}. Si un campo no aplica, devuelve lista vacía."
+            raw_ai = await call_gpt(sys, text_content[:4000])
+            import re, json as _json
             m = re.search(r"\{.*\}", raw_ai, re.S)
             if m:
                 extracted = _json.loads(m.group(0))
-        except Exception:
-            extracted = None
+        except Exception as e:
+            ai_error = str(e)[:80]
     doc = {
         "id": new_id(),
-        "name": data.name,
-        "category": data.category,
+        "name": safe_original,
+        "name_internal": internal_name,
+        "category": data.category or "general",
         "case_id": data.case_id,
         "client_id": data.client_id,
-        "mime": data.mime,
+        "mime_validated": mime_validated,
+        "mime": mime_validated,  # back-compat
         "content_b64": data.content_b64,
         "file_size": size,
+        "sha256": sha,
         "text_content": text_content,
+        "extraction_status": ext_status,
+        "extraction_error": ext_error,
         "extracted_data": extracted,
         "extracted_at": now_iso() if extracted else None,
+        "ai_error": ai_error,
         "uploaded_at": now_iso(),
         "uploaded_by": user["name"],
         "uploaded_by_id": user["id"],
@@ -735,7 +846,7 @@ async def upload_document(data: UploadDocumentIn, user=Depends(get_current_user)
     await db.documents.insert_one(doc)
     doc.pop("_id", None)
     doc.pop("content_b64", None)
-    await log_activity(user, "document_upload", "document", doc["id"], data.name, f"{size//1024} KB · {data.mime}")
+    await log_activity(user, "document_upload", "document", doc["id"], safe_original[:60], f"{size//1024}KB · {mime_validated.split('/')[-1]} · ext:{ext_status}")
     return doc
 
 @api_router.get("/documents/{doc_id}/download")

@@ -106,7 +106,7 @@ export default function Documentos() {
               <Ionicons name="cloud-upload" size={20} color={colors.brand} />
               <H3 style={{ color: colors.brand }}>Subir documento</H3>
             </View>
-            <Muted style={{ marginTop: spacing.sm }}>PDF, DOCX o TXT (máx. 6 MB). La IA extraerá automáticamente nombres, fechas, entidades, importes y referencias.</Muted>
+            <Muted style={{ marginTop: spacing.sm }}>Solo PDF o DOCX (validados por contenido, no por extensión). Máximo 6 MB. La IA extraerá datos al subir.</Muted>
             <PrimaryButton testID="upload-button" title={uploading ? "Procesando..." : "Seleccionar archivo"} icon="document-attach" onPress={onUpload} loading={uploading} style={{ marginTop: spacing.md, backgroundColor: colors.brand }} />
             {uploadStatus ? <Muted style={{ marginTop: spacing.sm }}>{uploadStatus}</Muted> : null}
           </Card>
@@ -138,7 +138,13 @@ export default function Documentos() {
           </Card>
 
           <H3>Repositorio ({docs.length})</H3>
-          {docs.map((d) => (
+          {docs.map((d) => {
+            const ex = d.extraction_status;
+            const exMeta: any = ex === "ok" ? { c: colors.success, l: "Extraído ✓" } :
+              ex === "partial" ? { c: colors.warning, l: "Parcial ⚠" } :
+              ex === "empty" ? { c: colors.onSurfaceTertiary, l: "Sin texto" } :
+              ex === "failed" ? { c: colors.error, l: "Sin extracción" } : null;
+            return (
             <View key={d.id} style={styles.docCard}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <Ionicons name="document-text" size={22} color={colors.brand} />
@@ -149,6 +155,11 @@ export default function Documentos() {
                     {d.file_size ? ` · ${Math.round(d.file_size/1024)} KB` : ""}
                   </Muted>
                 </View>
+                {exMeta && (
+                  <View style={[styles.statusBadge, { backgroundColor: exMeta.c + "20", borderColor: exMeta.c }]}>
+                    <Text style={[styles.statusText, { color: exMeta.c }]}>{exMeta.l}</Text>
+                  </View>
+                )}
               </View>
               {d.extracted_data && (
                 <View style={styles.extractedBlock}>
@@ -163,8 +174,11 @@ export default function Documentos() {
                   <Text style={{ fontSize: 10, color: colors.warning, marginTop: 4 }}>⚠ Borrador IA — revisar siempre.</Text>
                 </View>
               )}
+              {d.extraction_error && !d.extracted_data && (
+                <Muted style={{ fontSize: 11, marginTop: 6, color: colors.warning }}>ℹ {d.extraction_error}</Muted>
+              )}
             </View>
-          ))}
+          );})}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -177,4 +191,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface, textAlignVertical: "top" },
   docCard: { padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   extractedBlock: { marginTop: spacing.sm, padding: spacing.sm, backgroundColor: "#FFFBEB", borderRadius: radius.sm, borderLeftWidth: 3, borderLeftColor: colors.brandSecondary },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, borderWidth: 1 },
+  statusText: { fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
 });
+
