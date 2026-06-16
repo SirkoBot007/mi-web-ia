@@ -1,0 +1,175 @@
+{
+  "app_name": "LegalFlow AI CRM",
+  "personality": "1 iOS-Native Clean structure with 3 Editorial Mobile typography",
+  "personality_one_liner": "A premium, sober legal-tech CRM that commands trust through elegant editorial typography, strict iOS-native layout rhythms, and a deep navy/neutral palette, avoiding generic SaaS aesthetics.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#0F172A",
+    "surfaceSecondary": "#F8FAFC",
+    "onSurfaceSecondary": "#334155",
+    "surfaceTertiary": "#F1F5F9",
+    "onSurfaceTertiary": "#475569",
+    "surfaceInverse": "#0F172A",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#1E3A8A",
+    "brandPrimary": "#1E3A8A",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#C1A68D",
+    "onBrandSecondary": "#4A3B2C",
+    "brandTertiary": "#E0E7FF",
+    "onBrandTertiary": "#1E3A8A",
+    "success": "#15803D",
+    "onSuccess": "#FFFFFF",
+    "warning": "#B45309",
+    "onWarning": "#FFFFFF",
+    "error": "#B91C1C",
+    "onError": "#FFFFFF",
+    "info": "#3B82F6",
+    "onInfo": "#FFFFFF",
+    "border": "#E2E8F0",
+    "borderStrong": "#94A3B8",
+    "divider": "#F1F5F9"
+  },
+  "typography": {
+    "displayFontFamily": "Cormorant Garamond",
+    "textFontFamily": "Geist",
+    "scale": { "sm": 12, "base": 14, "lg": 16, "xl": 20, "2xl": 24 }
+  },
+  "spacing": { 
+    "rule": "Generous iOS-native margins (lg/xl). Content blocks must breathe. Use sticky primary CTAs at the bottom of forms/details.",
+    "xs": 4, 
+    "sm": 8, 
+    "md": 12, 
+    "lg": 16, 
+    "xl": 24, 
+    "2xl": 32, 
+    "3xl": 48 
+  },
+  "radius_tokens": { "sm": 6, "md": 12, "lg": 20, "pill": 999 },
+  "shadow_tier": 1,
+  "navigation": "bottom_tabs",
+  "icon_set": "Ionicons",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": ["Bottom tab bar", "Sticky headers over scrolling lists", "Featured AI summary cards overlaying backgrounds"],
+    "dont's": ["Form fields", "Dense CRM list rows", "Body text regions"]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Login",
+      "purpose": "Secure entry point with a premium, trustworthy visual hierarchy.",
+      "states": { "loading": "Centered spinner", "empty": "N/A", "error": "Inline text below inputs" },
+      "layout": "Full-bleed abstract glass office architecture background with a vertical gradient scrim (dark blue) overlay. Centered elegant brand wordmark. Form container anchored to bottom using Glassmorphism or solid white card."
+    },
+    {
+      "name": "Dashboard",
+      "purpose": "A daily command center giving attorneys instant visibility into AI-summarized case updates, urgent tasks, and pipeline health.",
+      "states": { "loading": "Skeleton cards", "empty": "Illustration of scales of justice with 'No hay actividad reciente'", "error": "Error message with retry button" },
+      "layout": "Sticky glass header. Hero section with AI Assistant summary card (brandSecondary tint). Quick metric cards (2-col grid). Scrollable list of urgent tasks/upcoming meetings. Avoid dense dashboard cramming; use generous padding."
+    },
+    {
+      "name": "Lista de Leads",
+      "purpose": "Manage potential clients and inquiries with quick-action conversion flows.",
+      "states": { "loading": "Skeleton list", "empty": "Illustration with 'No hay leads activos', primary CTA 'Nuevo Lead'", "error": "Error alert" },
+      "layout": "Horizontal scrollable filter chips (Estado, IA Clasificación). Swipeable list rows for fast actions (Archive, Convert to Client). Each row shows AI lead score badge."
+    },
+    {
+      "name": "Detalle de Lead",
+      "purpose": "Deep dive into a prospect's inquiry, showing AI-extracted data from their initial contact.",
+      "states": { "loading": "Skeleton view", "empty": "N/A", "error": "Error alert" },
+      "layout": "Header with client avatar and name. Prominent 'Convertir a Cliente' sticky CTA at bottom. Sections: AI Summary of inquiry, Contact info, Timeline of communications. Sections separated by thick dividers."
+    },
+    {
+      "name": "Lista de Clientes",
+      "purpose": "A clean, easily scannable directory of active law firm clients.",
+      "states": { "loading": "Skeleton list", "empty": "Illustration 'No hay clientes registrados'", "error": "Error alert" },
+      "layout": "Search bar in header. Alphabetical indexed list. List rows show avatar (real photo or initials), name, and active cases count."
+    },
+    {
+      "name": "Detalle de Cliente",
+      "purpose": "A comprehensive hub for a specific client, providing access to their cases, documents, and portal settings.",
+      "states": { "loading": "Skeleton view", "empty": "N/A", "error": "Error alert" },
+      "layout": "Cover banner at top. Profile picture overlapping banner. Sectioned list: 'Expedientes Activos', 'Documentos', 'Acceso al Portal' toggle. iOS-style inset grouped lists."
+    },
+    {
+      "name": "Lista de Expedientes",
+      "purpose": "Track ongoing legal matters and cases (pipeline).",
+      "states": { "loading": "Skeleton list", "empty": "Illustration 'No hay expedientes activos'", "error": "Error alert" },
+      "layout": "Kanban-style horizontal scroll or segmented control for pipeline stages (En Progreso, Espera, Cerrado). Cards display Case ID, Client Name, Next Deadline, and a small AI icon if unread AI summary is available."
+    },
+    {
+      "name": "Detalle de Expediente",
+      "purpose": "The core workspace for a specific legal case, featuring AI timeline summaries and document generation.",
+      "states": { "loading": "Skeleton view", "empty": "N/A", "error": "Error alert" },
+      "layout": "Large Serif Display Title. Tabbed or segmented view: 'Resumen IA', 'Cronología', 'Documentos'. Sticky 'Redactar Email con IA' FAB. Use brandTertiary tinted containers for AI-generated insights."
+    },
+    {
+      "name": "Calendario / Tareas",
+      "purpose": "Manage hearings, client meetings, and deadlines.",
+      "states": { "loading": "Skeleton agenda", "empty": "Illustration 'Tu agenda está libre'", "error": "Error alert" },
+      "layout": "Weekly horizontal strip calendar picker at the top. Vertical timeline list below for the selected day. Urgent tasks highlighted with warning/brand colors."
+    },
+    {
+      "name": "Documentos",
+      "purpose": "Central repository for legal documents with AI semantic search and data extraction.",
+      "states": { "loading": "Skeleton grid/list", "empty": "Illustration 'No hay documentos', CTA 'Subir Documento'", "error": "Error alert" },
+      "layout": "Prominent semantic search bar ('Buscar por contenido o concepto'). Filter chips. List of files with format icons. Tap opens document preview with AI 'Extraer Datos' bottom sheet."
+    },
+    {
+      "name": "Portal del Cliente",
+      "purpose": "A secure, read-only view for end-clients to check their case status and messages.",
+      "states": { "loading": "Skeleton view", "empty": "N/A", "error": "Error alert" },
+      "layout": "Simplified, high-contrast, trust-focused UI. Large status progress bar. Secure messages inbox. Reduced navigation compared to attorney view."
+    },
+    {
+      "name": "Ajustes",
+      "purpose": "Manage app preferences, user roles (Admin, Lawyer, Paralegal), and AI settings.",
+      "states": { "loading": "N/A", "empty": "N/A", "error": "N/A" },
+      "layout": "Standard iOS-style grouped inset lists. 'Cambiar Rol' toggle for testing. AI Assistant settings section."
+    }
+  ],
+  "images": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1462556791646-c201b8241a94?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDJ8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMG1vZGVybiUyMG9mZmljZSUyMGFyY2hpdGVjdHVyZSUyMGRhcmslMjBibHVlJTIwZ2xhc3N8ZW58MHx8fHwxNzgxNjQ4NDcwfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "abstract modern office architecture dark blue glass"
+    },
+    "avatar_woman": {
+      "url": "https://images.unsplash.com/photo-1614786269829-d24616faf56d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBlbGVnYW50JTIwYnVzaW5lc3MlMjB3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc4MTY0ODQ3MHww&ixlib=rb-4.1.0&q=85",
+      "alt": "professional elegant business woman portrait"
+    },
+    "avatar_man": {
+      "url": "https://images.unsplash.com/photo-1718209881007-c0ecdfc00f9d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBlbGVnYW50JTIwYnVzaW5lc3MlMjBtYW4lMjBwb3J0cmFpdHxlbnwwfHx8fDE3ODE2NDg0NzB8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "professional elegant business man portrait"
+    },
+    "empty_state_legal": {
+      "url": "https://images.unsplash.com/photo-1587740896339-96a76170508d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwbGF3JTIwc2NhbGVzJTIwb2YlMjBqdXN0aWNlJTIwYWJzdHJhY3QlMjBpbGx1c3RyYXRpb258ZW58MHx8fHwxNzgxNjQ4NDc2fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "minimalist law scales of justice abstract illustration"
+    },
+    "ai_abstract_bg": {
+      "url": "https://images.unsplash.com/photo-1644088379091-d574269d422f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGxlZ2FsJTIwdGVjaCUyMGlsbHVzdHJhdGlvbiUyMGRhcmslMjBibHVlfGVufDB8fHx8MTc4MTY0ODQ3Nnww&ixlib=rb-4.1.0&q=85",
+      "alt": "abstract legal tech illustration dark blue"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Adhere strictly to the requested dark blue ('Azul Oscuro') brand color as requested explicitly by the user, skipping the usual restriction on blue to meet the user's specific 'legal-tech premium' brief.",
+    "Use 'Cormorant Garamond' (Display Serif) for Screen Headings, large numeric values, and core titles to give a premium legal/editorial feel. Use 'Geist' (Sans Serif) for all body text, labels, lists, and inputs.",
+    "Avoid dense CRM dashboards. Use generous iOS-Native margins (16pt to 24pt). Use cards and clear grouped lists to make case tracking scannable.",
+    "Implement 'LegalFlow AI' features using subtle brandSecondary (champagne/gold) or brandTertiary (light blue) tinted containers to differentiate AI-generated insights (summaries, extracted data, drafted emails) from standard user input.",
+    "The UI is exclusively in Spanish. All hardcoded text, placeholders, and error messages must be in Spanish.",
+    "Ensure the bottom CTA buttons are sticky within a KeyboardAvoidingView for forms (Lead detail, Expediente actions).",
+    "On the login screen, use the 'login_background' image covered with a vertical linear gradient scrim (transparent to surfaceInverse) to guarantee text readability.",
+    "Apply Glassmorphism heavily on the bottom tab bar and sticky headers to align with the 'Premium' UX requirement."
+  ]
+}
