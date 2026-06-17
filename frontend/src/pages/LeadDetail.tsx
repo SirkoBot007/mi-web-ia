@@ -1,6 +1,7 @@
 // Lead detail page — full profile, AI score, communication log, matched properties
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Brain, Phone, Mail, MapPin, Home, Plus, Trash2, MessageSquare, Send } from "lucide-react";
 import Layout from "@/components/Layout";
 import { StatusBadge } from "@/components/StatusBadge";

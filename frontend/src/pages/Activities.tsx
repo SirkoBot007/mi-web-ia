@@ -1,6 +1,7 @@
 // Communication log / Activities page
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { MessageSquare, Filter } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -57,14 +58,14 @@ export default function Activities() {
   });
 
   return (
-    <Layout title="Activity Log">
+    <Layout title={t("activities.title")}>
       <div className="space-y-4">
         {/* Filters */}
         <div className="flex gap-3 flex-wrap">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-40" data-testid="activity-type-filter"><SelectValue placeholder="All Types" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="all">{t("activities.all_types")}</SelectItem>
               {["call", "email", "meeting", "note", "sms"].map(t => (
                 <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
               ))}
@@ -84,7 +85,7 @@ export default function Activities() {
         ) : activities.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">
             <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p>No activities recorded yet</p>
+            <p>{t("activities.no_activities")}</p>
           </div>
         ) : (
           <div className="space-y-6">

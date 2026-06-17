@@ -1,6 +1,7 @@
 // Properties list page with search and filters
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Plus, Search, Home, BedDouble, Bath, Maximize2 } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -53,6 +54,7 @@ export default function Properties() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const sym = getCurrencySymbol();
   const [props, setProps] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +106,7 @@ export default function Properties() {
   };
 
   return (
-    <Layout title="Properties">
+    <Layout title={t("properties.title")}>
       <div className="space-y-4">
         {/* Toolbar */}
         <div className="space-y-2 sm:space-y-0">
@@ -112,7 +114,7 @@ export default function Properties() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search by city..."
+                placeholder={t("properties.search")}
                 className="pl-9"
                 value={citySearch}
                 onChange={e => setCitySearch(e.target.value)}
@@ -129,7 +131,7 @@ export default function Properties() {
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="all">{t("properties.all_types")}</SelectItem>
                 {["house", "apartment", "condo", "commercial", "land"].map(t => (
                   <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
                 ))}
@@ -140,14 +142,14 @@ export default function Properties() {
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="all">{t("properties.all_status")}</SelectItem>
                 {["available", "under_offer", "sold", "rented"].map(s => (
                   <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Button size="sm" className="bg-accent hover:bg-accent/90 text-white ml-auto hidden sm:flex" onClick={() => setShowAdd(true)} data-testid="add-property-btn">
-              <Plus className="w-4 h-4 mr-1.5" /> Add Property
+              <Plus className="w-4 h-4 mr-1.5" /> {t("properties.add_property")}
             </Button>
           </div>
         </div>
@@ -160,7 +162,7 @@ export default function Properties() {
         ) : props.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
             <Home className="w-12 h-12 mb-3 opacity-30" />
-            <p>No properties found</p>
+            <p>{t("properties.no_properties")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

@@ -1,6 +1,7 @@
 // Admin panel — system stats and full user management (admin only)
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Shield, Users, Home, GitBranch, CheckSquare, Trash2, AlertTriangle } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -10,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Admin() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [stats, setStats] = useState<any>(null);
@@ -45,7 +47,7 @@ export default function Admin() {
   };
 
   return (
-    <Layout title="Admin Panel">
+    <Layout title={t("nav.admin")}>
       <div className="space-y-6">
         {/* System Stats */}
         {!loading && stats && (

@@ -1,6 +1,7 @@
 // Deal Pipeline — Kanban board with drag-and-drop via @dnd-kit
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   DndContext,
   DragEndEvent,
@@ -156,6 +157,7 @@ function KanbanColumn({ stage, deals, onDelete, stageMap, sym }: { stage: typeof
 export default function Pipeline() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const sym = getCurrencySymbol();
   const [stages, setStages] = useState<typeof DEFAULT_STAGES>(DEFAULT_STAGES);
   const stageMap = useMemo(() => Object.fromEntries(stages.map(s => [s.key, s])), [stages]);
@@ -248,7 +250,7 @@ export default function Pipeline() {
   };
 
   return (
-    <Layout title="Deal Pipeline">
+    <Layout title={t("pipeline.title")}>
       <div className="space-y-4 h-full flex flex-col">
         {/* Stats Bar */}
         <div className="flex items-center justify-between flex-shrink-0">
@@ -259,7 +261,7 @@ export default function Pipeline() {
             </span></span>
           </div>
           <Button size="sm" className="bg-accent hover:bg-accent/90 text-white" onClick={() => setShowAdd(true)} data-testid="add-deal-btn">
-            <Plus className="w-4 h-4 mr-1.5" /> Add Deal
+            <Plus className="w-4 h-4 mr-1.5" /> {t("pipeline.add_deal")}
           </Button>
         </div>
 

@@ -1,5 +1,6 @@
 // Phase 8 — Listing Feed Connector
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Layout from "@/components/Layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { FeedCard } from "@/components/feed/FeedCard";
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function FeedConnector() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [feeds, setFeeds] = useState<any[]>([]);
   const [recentLog, setRecentLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function FeedConnector() {
 
   if (loading) {
     return (
-      <Layout title="Feed Connector">
+      <Layout title={t("nav.feed_connector")}>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>

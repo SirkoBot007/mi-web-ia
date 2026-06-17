@@ -1,5 +1,6 @@
 // Team management page — admin & manager roles
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { UserPlus, Users, Trophy, Target, Phone, Mail, Shield } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -38,6 +39,7 @@ function StatPill({ label, value, icon: Icon, color }: { label: string; value: n
 export default function Team() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [team, setTeam] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -88,7 +90,7 @@ export default function Team() {
   };
 
   return (
-    <Layout title="Team">
+    <Layout title={t("team.title")}>
       <div className="space-y-6">
         {/* Summary cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

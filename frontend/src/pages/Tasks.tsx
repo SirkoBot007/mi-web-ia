@@ -1,6 +1,7 @@
 // Tasks & Follow-ups page with overdue highlighting
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Plus, CheckSquare, AlertCircle, Clock, ChevronRight } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -25,6 +26,7 @@ export default function Tasks() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -80,7 +82,7 @@ export default function Tasks() {
   const overdueCount = tasks.filter(t => t.status === "overdue").length;
 
   return (
-    <Layout title="Tasks & Follow-ups">
+    <Layout title={t("tasks.title")}>
       <div className="space-y-4">
         {/* Alert bar */}
         {overdueCount > 0 && (
@@ -97,19 +99,19 @@ export default function Tasks() {
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-36" data-testid="task-status-filter"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="all">{t("tasks.all_status")}</SelectItem>
               {["pending", "completed", "overdue"].map(s => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-36" data-testid="task-type-filter"><SelectValue placeholder="Type" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {["call", "email", "visit", "follow_up", "meeting"].map(t => <SelectItem key={t} value={t} className="capitalize">{t.replace("_", " ")}</SelectItem>)}
+              <SelectItem value="all">{t("activities.all_types")}</SelectItem>
+              {["call", "email", "visit", "follow_up", "meeting"].map(tp => <SelectItem key={tp} value={tp} className="capitalize">{tp.replace("_", " ")}</SelectItem>)}
             </SelectContent>
           </Select>
           <Button size="sm" className="bg-accent hover:bg-accent/90 text-white ml-auto" onClick={() => setShowAdd(true)} data-testid="add-task-btn">
-            <Plus className="w-4 h-4 mr-1.5" /> Add Task
+            <Plus className="w-4 h-4 mr-1.5" /> {t("tasks.add_task")}
           </Button>
         </div>
 
@@ -119,7 +121,7 @@ export default function Tasks() {
         ) : tasks.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">
             <CheckSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p>No tasks found</p>
+            <p>{t("tasks.no_tasks")}</p>
           </div>
         ) : (
           <div className="space-y-2">

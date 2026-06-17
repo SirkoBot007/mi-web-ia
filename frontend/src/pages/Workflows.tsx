@@ -1,5 +1,6 @@
 // Automated Follow-up Workflow Engine — Phase 5
 import React, { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Timer, Play, Plus, Trash2, ChevronDown, ChevronUp, CheckCircle, XCircle, AlertTriangle, Save, Zap, RefreshCw } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -51,6 +52,7 @@ function fmtTime(iso: string) {
 export default function Workflows() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const isAdmin = user?.role === "admin";
 
   const [rules, setRules] = useState<any[]>([]);
@@ -169,7 +171,7 @@ export default function Workflows() {
   const activeCount = rules.filter(r => r.active).length;
 
   return (
-    <Layout title="Automated Workflows">
+    <Layout title={t("workflows.title")}>
       <div className="max-w-5xl mx-auto space-y-6">
 
         {/* ── Page header ─────────────────────────────────────────────── */}

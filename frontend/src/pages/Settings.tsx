@@ -1,5 +1,6 @@
 // Settings — 9-tab revamp: Profile, Team, General, Pipeline, Custom Fields, AI, Lead Capture, Sources, Integrations
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Save, Bot, Copy, Check, Loader2, Plus, ChevronUp, ChevronDown, X, ExternalLink } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth, api } from "@/contexts/AuthContext";
@@ -26,6 +27,7 @@ const STAGE_PRESETS = ["#6366f1","#3b82f6","#06b6d4","#10b981","#22c55e","#f59e0
 export default function Settings() {
   const { user, checkAuth } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "profile";
@@ -179,7 +181,7 @@ export default function Settings() {
   };
 
   return (
-    <Layout title="Settings">
+    <Layout title={t("settings.title")}>
       <div className="max-w-4xl mx-auto">
         <Tabs defaultValue={initialTab}>
           <TabsList className="flex flex-nowrap overflow-x-auto gap-1 h-auto mb-6 bg-muted/50 p-1 rounded-xl [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]" data-testid="settings-tabs">

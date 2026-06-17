@@ -56,9 +56,9 @@ module.exports = {
   			}
   		},
   		fontFamily: {
-  			sans: ['DM Sans', 'sans-serif'],
-  			heading: ['Outfit', 'sans-serif'],
-				serif: ['DM Sans', 'sans-serif'],
+  			sans: ['Manrope', 'sans-serif'],
+  			heading: ['Cabinet Grotesk', 'sans-serif'],
+				serif: ['Manrope', 'sans-serif'],
   		},
   		keyframes: {
   			'accordion-down': {

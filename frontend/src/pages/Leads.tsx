@@ -1,6 +1,7 @@
 // Leads list page with filters, search, bulk actions, and CSV import
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Plus, Search, Filter, Upload, Users, ChevronLeft, ChevronRight, X, MoreHorizontal } from "lucide-react";
 import Papa from "papaparse";
 import Layout from "@/components/Layout";
@@ -53,6 +54,7 @@ export default function Leads() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const sym = getCurrencySymbol();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -86,7 +88,7 @@ export default function Leads() {
       const res = await api.get("/api/leads", { params });
       setLeads(res.data.items);
       setTotal(res.data.total);
-    } catch { toast({ title: "Error", description: "Failed to load leads", variant: "destructive" }); }
+    } catch { toast({ title: t("common.error"), description: t("leads.failed_load"), variant: "destructive" }); }
     finally { setLoading(false); }
   }, [page, search, statusFilter, sourceFilter, user]);
 
@@ -113,10 +115,10 @@ export default function Leads() {
     if (!assignAgentId) return;
     try {
       await api.post("/api/leads/bulk-assign", { lead_ids: Array.from(selected), agent_id: assignAgentId });
-      toast({ title: "Success", description: `${selected.size} leads assigned` });
+      toast({ title: t("common.success"), description: t("leads.assigned_success", { count: selected.size }) });
       setSelected(new Set()); setShowAssignDialog(false);
       fetchLeads();
-    } catch { toast({ title: "Error", description: "Assignment failed", variant: "destructive" }); }
+    } catch { toast({ title: t("common.error"), description: t("leads.assignment_failed"), variant: "destructive" }); }
   };
 
   const handleRoundRobin = async () => {
@@ -124,7 +126,7 @@ export default function Leads() {
     if (!agentIds.length) return;
     try {
       await api.post("/api/leads/round-robin-assign", { lead_ids: Array.from(selected), agent_ids: agentIds });
-      toast({ title: "Success", description: "Round-robin assignment complete" });
+      toast({ title: t("common.success"), description: t("leads.round_robin_success") });
       setSelected(new Set()); fetchLeads();
     } catch { toast({ title: "Error", description: "Assignment failed", variant: "destructive" }); }
   };
@@ -138,7 +140,7 @@ export default function Leads() {
       const res = await api.post("/api/leads/import", formData, { headers: { "Content-Type": "multipart/form-data" } });
       toast({ title: "Import complete", description: `${res.data.created} leads imported` });
       fetchLeads();
-    } catch { toast({ title: "Import failed", variant: "destructive" }); }
+    } catch { toast({ title: t("leads.import_failed"), variant: "destructive" }); }
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -173,7 +175,7 @@ export default function Leads() {
       else delete body.budget_max;
       if (Object.keys(customFieldValues).length > 0) body.custom_fields = customFieldValues;
       await api.post("/api/leads", body);
-      toast({ title: "Lead created!" });
+      toast({ title: t("leads.lead_created") });
       setShowAddModal(false);
       setNewLead({ name: "", email: "", phone: "", source: "website", status: "new", budget_min: "", budget_max: "", notes: "" });
       setCustomFieldValues({});
@@ -188,7 +190,7 @@ export default function Leads() {
   const totalPages = Math.ceil(total / LIMIT);
 
   return (
-    <Layout title="Leads">
+    <Layout title={t("leads.title")}>
       <div className="space-y-4">
         {/* Toolbar */}
         <div className="space-y-2 sm:space-y-0">
@@ -212,7 +214,7 @@ export default function Leads() {
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="all">{t("leads.all_status")}</SelectItem>
                 {["new", "contacted", "qualified", "negotiating", "won", "lost"].map(s => (
                   <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
                 ))}
@@ -223,7 +225,7 @@ export default function Leads() {
                 <SelectValue placeholder="Source" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Sources</SelectItem>
+                <SelectItem value="all">{t("leads.all_sources")}</SelectItem>
                 {sources.map(s => (
                   <SelectItem key={s} value={s}>{toTitleCase(s)}</SelectItem>
                 ))}
@@ -234,12 +236,12 @@ export default function Leads() {
                 <>
                   <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleImport} data-testid="csv-import-input" />
                   <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} data-testid="csv-import-btn">
-                    <Upload className="w-4 h-4 mr-1.5" /> CSV
+                    <Upload className="w-4 h-4 mr-1.5" /> {t("leads.import_csv")}
                   </Button>
                 </>
               )}
               <Button size="sm" className="bg-accent hover:bg-accent/90 text-white" onClick={() => setShowAddModal(true)} data-testid="add-lead-btn">
-                <Plus className="w-4 h-4 mr-1.5" /> Add Lead
+                <Plus className="w-4 h-4 mr-1.5" /> {t("leads.add_lead")}
               </Button>
             </div>
           </div>
@@ -268,12 +270,12 @@ export default function Leads() {
                       <input type="checkbox" checked={selected.size === leads.length && leads.length > 0} onChange={toggleAll} className="rounded" data-testid="select-all-checkbox" />
                     </th>
                   )}
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Name</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden md:table-cell">Contact</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">Status</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden lg:table-cell">Source</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden xl:table-cell">Budget</th>
-                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">AI Score</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">{t("leads.name")}</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden md:table-cell">{t("leads.contact")}</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">{t("leads.status")}</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden lg:table-cell">{t("leads.source")}</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground hidden xl:table-cell">{t("leads.budget")}</th>
+                  <th className="px-4 py-3 text-left font-semibold text-muted-foreground">{t("leads.ai_score")}</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
@@ -337,7 +339,7 @@ export default function Leads() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-border">
               <span className="text-sm text-muted-foreground">
-                {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, total)} of {total} leads
+                {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, total)} {t("common.of")} {total}
               </span>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)} data-testid="prev-page">
@@ -355,16 +357,16 @@ export default function Leads() {
       {/* Assign Dialog */}
       <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Assign {selected.size} Leads</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t("leads.assign_leads", { count: selected.size })}</DialogTitle></DialogHeader>
           <div className="space-y-4 pt-2">
             <Select value={assignAgentId} onValueChange={setAssignAgentId}>
-              <SelectTrigger data-testid="assign-agent-select"><SelectValue placeholder="Select agent" /></SelectTrigger>
+              <SelectTrigger data-testid="assign-agent-select"><SelectValue placeholder={t("leads.select_agent")} /></SelectTrigger>
               <SelectContent>
                 {agents.map((a: any) => <SelectItem key={a.user_id} value={a.user_id}>{a.name} ({a.role})</SelectItem>)}
               </SelectContent>
             </Select>
             <Button className="w-full bg-accent hover:bg-accent/90 text-white" onClick={handleBulkAssign} data-testid="confirm-assign-btn">
-              Assign Leads
+              {t("leads.confirm_assign")}
             </Button>
           </div>
         </DialogContent>
@@ -377,10 +379,10 @@ export default function Leads() {
           <form onSubmit={handleAddLead} className="space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <Input placeholder="Full Name *" value={newLead.name} onChange={e => setNewLead(f => ({ ...f, name: e.target.value }))} required data-testid="new-lead-name" />
+                <Input placeholder={t("leads.full_name")} value={newLead.name} onChange={e => setNewLead(f => ({ ...f, name: e.target.value }))} required data-testid="new-lead-name" />
               </div>
               <Input placeholder="Email" type="email" value={newLead.email} onChange={e => setNewLead(f => ({ ...f, email: e.target.value }))} data-testid="new-lead-email" />
-              <Input placeholder="Phone (e.g. +1 234 567 8900)" value={newLead.phone}
+              <Input placeholder={t("leads.phone_placeholder")} value={newLead.phone}
                 onChange={e => setNewLead(f => ({ ...f, phone: e.target.value }))}
                 onFocus={e => { if (!e.target.value) setNewLead(f => ({ ...f, phone: "+1 " })); }}
                 data-testid="new-lead-phone" />
@@ -399,12 +401,12 @@ export default function Leads() {
                 </SelectContent>
               </Select>
               <div className="col-span-2">
-                <Input placeholder="Notes" value={newLead.notes} onChange={e => setNewLead(f => ({ ...f, notes: e.target.value }))} />
+                <Input placeholder={t("leads.notes")} value={newLead.notes} onChange={e => setNewLead(f => ({ ...f, notes: e.target.value }))} />
               </div>
             </div>
             {customFieldDefs.length > 0 && (
               <div className="border-t border-border pt-3 space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Custom Fields</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("leads.custom_fields")}</p>
                 {customFieldDefs.map(field => (
                   <div key={field.field_id} className="space-y-1" data-testid={`cf-input-${field.key}`}>
                     <Label className="text-xs font-medium">{field.label}{field.required && <span className="text-destructive ml-0.5">*</span>}</Label>
@@ -413,11 +415,12 @@ export default function Leads() {
                 ))}
               </div>
             )}
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-white" data-testid="save-lead-btn">Save Lead</Button>
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-white" data-testid="save-lead-btn">{t("leads.save_lead")}</Button>
           </form>
         </DialogContent>
       </Dialog>
     </Layout>
   );
 }
+
 

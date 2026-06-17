@@ -1,6 +1,7 @@
-// Dashboard — role-specific KPIs, 3 charts, recent leads & activities
+// Dashboard — role-specific KPIs, 3 charts, recent leads & activities (i18n-enabled)
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LineChart, Line, CartesianGrid,
@@ -13,29 +14,29 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getCurrencySymbol, STATUS_COLORS } from "@/lib/constants";
 
-const SOURCE_COLORS = ["#2563EB", "#7C3AED", "#059669", "#D97706", "#DC2626", "#0891B2"];
+const SOURCE_COLORS = ["#042F2E", "#B45309", "#059669", "#7C3AED", "#DC2626", "#0891B2"];
 
 function StatCard({ label, value, sub, icon: Icon, color, onClick }: {
   label: string; value: string | number; sub?: string; icon: React.ElementType; color: string; onClick?: () => void;
 }) {
   return (
-    <Card className={`p-4 sm:p-6 transition-all animate-fade-in ${onClick ? "cursor-pointer hover:shadow-md hover:border-accent/30" : ""}`}
+    <Card className={`p-5 sm:p-6 border border-border transition-all duration-200 animate-fade-in hover:shadow-md hover:-translate-y-0.5 ${onClick ? "cursor-pointer" : ""}`}
       onClick={onClick} data-testid={`stat-${label.toLowerCase().replace(/\s+/g, "-")}`}>
       <div className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
           <p className="text-xs sm:text-sm text-muted-foreground font-medium">{label}</p>
-          <p className="text-2xl sm:text-3xl font-black font-heading mt-1 truncate">{value}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold mt-1.5 truncate tracking-tight">{value}</p>
           {sub && <p className="text-xs text-muted-foreground mt-1 hidden sm:block">{sub}</p>}
         </div>
-        <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0 ml-2 ${color}`}>
-          <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+        <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0 ml-2 ${color}`}>
+          <Icon className="w-5 h-5 text-white" />
         </div>
       </div>
     </Card>
   );
 }
 
-function LeadRow({ lead }: { lead: any }) {
+function LeadRow({ lead, t }: { lead: any; t: any }) {
   const navigate = useNavigate();
   const statusColors: Record<string, string> = {
     new: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
@@ -46,10 +47,10 @@ function LeadRow({ lead }: { lead: any }) {
     lost: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
   };
   return (
-    <div className="flex items-center justify-between py-3 hover:bg-muted/50 px-3 -mx-3 rounded-lg cursor-pointer transition-colors"
+    <div className="flex items-center justify-between py-3 hover:bg-muted/50 px-3 -mx-3 rounded-lg cursor-pointer transition-all duration-150"
       onClick={() => navigate(`/leads/${lead.lead_id}`)}>
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-sm">
+        <div className="w-9 h-9 rounded-full bg-[hsl(175,90%,10%)]/10 dark:bg-[hsl(170,60%,45%)]/10 flex items-center justify-center text-[hsl(175,90%,10%)] dark:text-[hsl(170,60%,45%)] font-bold text-sm">
           {lead.name[0]}
         </div>
         <div>
@@ -58,9 +59,9 @@ function LeadRow({ lead }: { lead: any }) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        {lead.ai_grade && <span className="text-xs font-black text-accent">{lead.ai_grade}</span>}
-        {lead.ai_score != null && !lead.ai_grade && <span className="text-xs font-bold text-accent">{lead.ai_score}</span>}
-        <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${statusColors[lead.status] || "bg-gray-100 text-gray-700"}`}>
+        {lead.ai_grade && <span className="text-xs font-extrabold text-[hsl(28,90%,38%)]">{lead.ai_grade}</span>}
+        {lead.ai_score != null && !lead.ai_grade && <span className="text-xs font-bold text-[hsl(28,90%,38%)]">{lead.ai_score}</span>}
+        <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium capitalize ${statusColors[lead.status] || "bg-gray-100 text-gray-700"}`}>
           {lead.status}
         </span>
       </div>
@@ -68,34 +69,32 @@ function LeadRow({ lead }: { lead: any }) {
   );
 }
 
-// Role-specific config
-function useDashboardConfig(role: string | undefined, stats: any, sym: string) {
+function useDashboardConfig(role: string | undefined, stats: any, sym: string, t: any) {
   if (role === "agent") return {
-    heading: "My Performance",
+    heading: t("dashboard.my_performance"),
     kpis: [
-      { label: "My Leads", value: stats?.total_leads ?? 0, sub: `+${stats?.new_leads_this_week ?? 0} this week`, icon: Users, color: "bg-blue-500" },
-      { label: "My Wins", value: stats?.my_won_leads ?? 0, sub: `${stats?.conversion_rate ?? 0}% conversion`, icon: Trophy, color: "bg-emerald-500" },
-      { label: "Pipeline Value", value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: "Active deals", icon: TrendingUp, color: "bg-purple-500" },
-      { label: "Overdue Tasks", value: stats?.overdue_tasks ?? 0, sub: `${stats?.pending_tasks ?? 0} total pending`, icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
+      { label: t("dashboard.my_leads"), value: stats?.total_leads ?? 0, sub: t("dashboard.this_week", { count: stats?.new_leads_this_week ?? 0 }), icon: Users, color: "bg-blue-500" },
+      { label: t("dashboard.my_wins"), value: stats?.my_won_leads ?? 0, sub: t("dashboard.conversion", { rate: stats?.conversion_rate ?? 0 }), icon: Trophy, color: "bg-emerald-500" },
+      { label: t("dashboard.pipeline_value"), value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: t("dashboard.active_deals"), icon: TrendingUp, color: "bg-purple-500" },
+      { label: t("dashboard.overdue_tasks"), value: stats?.overdue_tasks ?? 0, sub: t("dashboard.total_pending", { count: stats?.pending_tasks ?? 0 }), icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
     ],
   };
   if (role === "manager") return {
-    heading: "Team Overview",
+    heading: t("dashboard.team_overview"),
     kpis: [
-      { label: "Team Leads", value: stats?.total_leads ?? 0, sub: `+${stats?.new_leads_this_week ?? 0} this week`, icon: Users, color: "bg-blue-500" },
-      { label: "Team Won", value: stats?.team_won_leads ?? 0, sub: `${stats?.team_member_count ?? 0} active agents`, icon: UserCheck, color: "bg-emerald-500" },
-      { label: "Pipeline Value", value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: "Active deals", icon: TrendingUp, color: "bg-purple-500" },
-      { label: "Overdue Tasks", value: stats?.overdue_tasks ?? 0, sub: `${stats?.pending_tasks ?? 0} pending`, icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
+      { label: t("dashboard.team_leads"), value: stats?.total_leads ?? 0, sub: t("dashboard.this_week", { count: stats?.new_leads_this_week ?? 0 }), icon: Users, color: "bg-blue-500" },
+      { label: t("dashboard.team_won"), value: stats?.team_won_leads ?? 0, sub: t("dashboard.active_agents", { count: stats?.team_member_count ?? 0 }), icon: UserCheck, color: "bg-emerald-500" },
+      { label: t("dashboard.pipeline_value"), value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: t("dashboard.active_deals"), icon: TrendingUp, color: "bg-purple-500" },
+      { label: t("dashboard.overdue_tasks"), value: stats?.overdue_tasks ?? 0, sub: t("dashboard.pending", { count: stats?.pending_tasks ?? 0 }), icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
     ],
   };
-  // admin
   return {
-    heading: "Company Overview",
+    heading: t("dashboard.company_overview"),
     kpis: [
-      { label: "Total Leads", value: stats?.total_leads ?? 0, sub: `+${stats?.new_leads_this_week ?? 0} this week`, icon: Users, color: "bg-blue-500" },
-      { label: "Available Properties", value: stats?.available_properties ?? 0, sub: `${stats?.total_properties ?? 0} total`, icon: Home, color: "bg-emerald-500" },
-      { label: "Pipeline Value", value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: "Active deals", icon: TrendingUp, color: "bg-purple-500" },
-      { label: "Overdue Tasks", value: stats?.overdue_tasks ?? 0, sub: `${stats?.pending_tasks ?? 0} total pending`, icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
+      { label: t("dashboard.total_leads"), value: stats?.total_leads ?? 0, sub: t("dashboard.this_week", { count: stats?.new_leads_this_week ?? 0 }), icon: Users, color: "bg-blue-500" },
+      { label: t("dashboard.available_properties"), value: stats?.available_properties ?? 0, sub: t("dashboard.total", { count: stats?.total_properties ?? 0 }), icon: Home, color: "bg-emerald-500" },
+      { label: t("dashboard.pipeline_value"), value: `${sym}${((stats?.pipeline_value ?? 0) / 1000000).toFixed(1)}M`, sub: t("dashboard.active_deals"), icon: TrendingUp, color: "bg-purple-500" },
+      { label: t("dashboard.overdue_tasks"), value: stats?.overdue_tasks ?? 0, sub: t("dashboard.total_pending", { count: stats?.pending_tasks ?? 0 }), icon: AlertCircle, color: (stats?.overdue_tasks > 0) ? "bg-red-500" : "bg-orange-500" },
     ],
   };
 }
@@ -103,6 +102,7 @@ function useDashboardConfig(role: string | undefined, stats: any, sym: string) {
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { startTour, restartTour, hasCompleted } = useTour();
   const sym = getCurrencySymbol();
   const [stats, setStats] = useState<any>(null);
@@ -127,7 +127,7 @@ export default function Dashboard() {
 
   if (!user) return null;
 
-  const { heading, kpis } = useDashboardConfig(user.role, stats, sym);
+  const { heading, kpis } = useDashboardConfig(user.role, stats, sym, t);
 
   const statusData = useMemo(() => stats ? Object.entries(stats.status_breakdown || {}).map(([k, v]) => ({
     name: k.charAt(0).toUpperCase() + k.slice(1), value: v as number,
@@ -140,44 +140,43 @@ export default function Dashboard() {
     <Layout title={`${heading} — ${user.name?.split(" ")[0]}`}>
       {loading ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <div key={i} className="h-36 bg-muted animate-pulse rounded-xl" />)}
+          {[...Array(4)].map((_, i) => <div key={i} className="h-36 animate-shimmer rounded-xl" />)}
         </div>
       ) : (
         <div className="space-y-6">
           {/* Demo Mode Banner */}
           {!hasCompleted ? (
             <div
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+              className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[hsl(175,90%,10%)] to-[hsl(175,60%,18%)] dark:from-[hsl(170,60%,30%)] dark:to-[hsl(170,40%,20%)] px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               data-testid="demo-banner"
             >
-              {/* Subtle pattern overlay */}
-              <div className="absolute inset-0 opacity-10"
+              <div className="absolute inset-0 opacity-[0.05]"
                 style={{ backgroundImage: "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
               <div className="relative flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
                   <PlayCircle className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <p className="text-white font-bold text-sm">Interactive Product Tour</p>
-                  <p className="text-blue-100 text-xs">8-step walkthrough — see every feature with real estate context</p>
+                  <p className="text-white font-bold text-sm">{t("dashboard.interactive_tour")}</p>
+                  <p className="text-white/60 text-xs">{t("dashboard.tour_desc")}</p>
                 </div>
               </div>
               <Button
                 onClick={startTour}
-                className="relative bg-white text-blue-600 hover:bg-blue-50 font-bold text-sm px-5 py-2 h-9 flex-shrink-0 w-full sm:w-auto"
+                className="relative bg-white text-[hsl(175,90%,10%)] hover:bg-white/90 font-bold text-sm px-5 py-2 h-9 flex-shrink-0 w-full sm:w-auto rounded-lg"
                 data-testid="start-demo-btn"
               >
-                Start Demo
+                {t("dashboard.start_demo")}
               </Button>
             </div>
           ) : (
             <div className="flex items-center justify-end">
               <button
                 onClick={restartTour}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-[hsl(28,90%,38%)] transition-colors"
                 data-testid="restart-demo-btn"
               >
-                <RotateCcw className="w-3 h-3" /> Replay tour
+                <RotateCcw className="w-3 h-3" /> {t("dashboard.replay_tour")}
               </button>
             </div>
           )}
@@ -186,21 +185,21 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {kpis.map(kpi => (
               <StatCard key={kpi.label} {...kpi}
-                onClick={kpi.label.includes("Lead") ? () => navigate("/leads") :
-                  kpi.label.includes("Propert") ? () => navigate("/properties") :
+                onClick={kpi.label.includes(t("dashboard.total_leads").split(" ")[0]) || kpi.label.includes("Lead") || kpi.label.includes("Contacto") ? () => navigate("/leads") :
+                  kpi.label.includes("Propert") || kpi.label.includes("Propiedad") ? () => navigate("/properties") :
                   kpi.label.includes("Pipeline") ? () => navigate("/pipeline") :
-                  kpi.label.includes("Task") ? () => navigate("/tasks") : undefined}
+                  kpi.label.includes("Task") || kpi.label.includes("Tarea") ? () => navigate("/tasks") : undefined}
               />
             ))}
           </div>
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <Card className="p-6">
+            <Card className="p-6 border border-border">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold font-heading">Lead Status</h3>
-                <Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="text-accent text-xs">
-                  View All <ArrowUpRight className="w-3 h-3 ml-1" />
+                <h3 className="font-bold tracking-tight">{t("dashboard.lead_status")}</h3>
+                <Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="text-[hsl(28,90%,38%)] text-xs hover:text-[hsl(28,90%,30%)]">
+                  {t("dashboard.view_all")} <ArrowUpRight className="w-3 h-3 ml-1" />
                 </Button>
               </div>
               <div style={{ width: "100%", height: 180 }}>
@@ -209,7 +208,7 @@ export default function Dashboard() {
                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                    <Bar dataKey="value" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                       {statusData.map(entry => <Cell key={entry.name} fill={STATUS_COLORS[entry.name.toLowerCase()] ?? "#6B7280"} />)}
                     </Bar>
                   </BarChart>
@@ -217,28 +216,28 @@ export default function Dashboard() {
               </div>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-6 border border-border">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold font-heading">Weekly Trend</h3>
-                <span className="text-xs text-muted-foreground">New leads / day</span>
+                <h3 className="font-bold tracking-tight">{t("dashboard.weekly_trend")}</h3>
+                <span className="text-xs text-muted-foreground">{t("dashboard.new_leads_day")}</span>
               </div>
               <div style={{ width: "100%", height: 180 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={weeklyData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="leads" stroke="#2563EB" strokeWidth={2}
-                      dot={{ r: 3, fill: "#2563EB" }} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="leads" stroke="#042F2E" strokeWidth={2}
+                      dot={{ r: 3, fill: "#042F2E" }} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-6 border border-border">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold font-heading">Lead Sources</h3>
+                <h3 className="font-bold tracking-tight">{t("dashboard.lead_sources")}</h3>
               </div>
               {sourceData.length > 0 ? (
                 <div style={{ width: "100%", height: 220 }}>
@@ -255,42 +254,41 @@ export default function Dashboard() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="h-44 flex items-center justify-center text-muted-foreground text-sm">No data yet</div>
+                <div className="h-44 flex items-center justify-center text-muted-foreground text-sm">{t("dashboard.no_data")}</div>
               )}
             </Card>
           </div>
 
           {/* Bottom Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="p-6">
+            <Card className="p-6 border border-border">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold font-heading">Recent Leads</h3>
+                <h3 className="font-bold tracking-tight">{t("dashboard.recent_leads")}</h3>
                 <Button size="sm" onClick={() => navigate("/leads/new")}
-                  className="bg-accent hover:bg-accent/90 text-white h-8 text-xs" data-testid="add-lead-btn">
-                  <Plus className="w-3 h-3 mr-1" /> Add Lead
+                  className="bg-[hsl(175,90%,10%)] hover:bg-[hsl(175,60%,18%)] dark:bg-[hsl(170,60%,45%)] dark:hover:bg-[hsl(170,60%,40%)] text-white h-8 text-xs rounded-lg" data-testid="add-lead-btn">
+                  <Plus className="w-3 h-3 mr-1" /> {t("dashboard.add_lead")}
                 </Button>
               </div>
               <div className="divide-y divide-border">
-                {(stats?.recent_leads || []).map((lead: any) => <LeadRow key={lead.lead_id} lead={lead} />)}
+                {(stats?.recent_leads || []).map((lead: any) => <LeadRow key={lead.lead_id} lead={lead} t={t} />)}
                 {!stats?.recent_leads?.length && (
-                  <p className="text-sm text-muted-foreground py-4 text-center">No leads yet</p>
+                  <p className="text-sm text-muted-foreground py-4 text-center">{t("dashboard.no_leads")}</p>
                 )}
               </div>
             </Card>
 
-            {/* Manager: Team Performance | Others: Recent Activity */}
             {user.role === "manager" && teamData.length > 0 ? (
-              <Card className="p-6">
+              <Card className="p-6 border border-border">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold font-heading">Team Performance</h3>
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/settings")} className="text-accent text-xs">
-                    Manage <ArrowUpRight className="w-3 h-3 ml-1" />
+                  <h3 className="font-bold tracking-tight">{t("dashboard.team_performance")}</h3>
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/settings")} className="text-[hsl(28,90%,38%)] text-xs hover:text-[hsl(28,90%,30%)]">
+                    {t("dashboard.manage")} <ArrowUpRight className="w-3 h-3 ml-1" />
                   </Button>
                 </div>
                 <div className="space-y-3">
                   {teamData.map((u: any) => (
                     <div key={u.user_id} className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-xs flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[hsl(175,90%,10%)]/10 flex items-center justify-center text-[hsl(175,90%,10%)] font-bold text-xs flex-shrink-0">
                         {u.name?.[0]}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -298,29 +296,29 @@ export default function Dashboard() {
                         <p className="text-xs text-muted-foreground capitalize">{u.role}</p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-bold text-accent">{u.lead_count ?? 0}</p>
-                        <p className="text-xs text-muted-foreground">{u.won_count ?? 0} won</p>
+                        <p className="text-sm font-bold text-[hsl(28,90%,38%)]">{u.lead_count ?? 0}</p>
+                        <p className="text-xs text-muted-foreground">{u.won_count ?? 0} {t("dashboard.won")}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </Card>
             ) : (
-              <Card className="p-6">
+              <Card className="p-6 border border-border">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold font-heading">Recent Activity</h3>
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/activities")} className="text-accent text-xs">
-                    View All <ArrowUpRight className="w-3 h-3 ml-1" />
+                  <h3 className="font-bold tracking-tight">{t("dashboard.recent_activity")}</h3>
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/activities")} className="text-[hsl(28,90%,38%)] text-xs hover:text-[hsl(28,90%,30%)]">
+                    {t("dashboard.view_all")} <ArrowUpRight className="w-3 h-3 ml-1" />
                   </Button>
                 </div>
                 <div className="space-y-3">
                   {(stats?.recent_activities || []).map((act: any) => (
                     <div key={act.activity_id} className="flex gap-3">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold
-                        ${act.type === "call" ? "bg-blue-100 text-blue-600" :
-                          act.type === "email" ? "bg-yellow-100 text-yellow-600" :
-                          act.type === "meeting" ? "bg-purple-100 text-purple-600" :
-                          "bg-gray-100 text-gray-600"}`}>
+                        ${act.type === "call" ? "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" :
+                          act.type === "email" ? "bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400" :
+                          act.type === "meeting" ? "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400" :
+                          "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"}`}>
                         {act.type?.[0]?.toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -330,7 +328,7 @@ export default function Dashboard() {
                     </div>
                   ))}
                   {!stats?.recent_activities?.length && (
-                    <p className="text-sm text-muted-foreground py-4 text-center">No activities yet</p>
+                    <p className="text-sm text-muted-foreground py-4 text-center">{t("dashboard.no_activities")}</p>
                   )}
                 </div>
               </Card>
