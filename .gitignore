@@ -60,3 +60,9 @@ tests/package-lock.json
 # Environment files
 *.env
 *.env.*
+.env
+.env.*
+credentials.json
+*.pem
+*.key
+.credentials
