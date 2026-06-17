@@ -1,111 +1,97 @@
 {
-  "theme": "light",
-  "archetype": "4 (Swiss & High-Contrast)",
-  "design_philosophy": "A premium SaaS CRM tailored for real estate professionals. Designed with high-contrast minimalism, F-pattern layout for CRM density, and an elite, structured feel suitable for resale. Emphasis on operational dashboard functionality with intuitive F-pattern information hierarchy, sleek data visualizations, and robust whitespace scaling.",
+  "theme": {
+    "archetype": "Organic & Earthy / Light Theme",
+    "description": "A premium, calm, and trustworthy real estate CRM dashboard. Uses warm off-whites, deep forest greens, and crisp typography to create a sense of authority without feeling clinical."
+  },
   "colors": {
-    "primary": "#0F172A",
-    "secondary": "#F8FAFC",
-    "accent": "#2563EB",
-    "background_light": "#FFFFFF",
-    "background_dark": "#09090B",
-    "surface_light": "#F8FAFC",
-    "surface_dark": "#18181B",
-    "text_light": "#0F172A",
-    "text_dark": "#FAFAFA",
-    "text_muted_light": "#64748B",
-    "text_muted_dark": "#A1A1AA",
-    "success": "#10B981",
-    "warning": "#F59E0B",
-    "danger": "#EF4444",
-    "border_light": "#E2E8F0",
-    "border_dark": "#27272A"
+    "background": "#FAF9F6",
+    "surface": "#FFFFFF",
+    "primary": "#042F2E",
+    "primary_hover": "#134E4A",
+    "secondary": "#B45309",
+    "text_primary": "#1C1917",
+    "text_secondary": "#57534E",
+    "border": "#E7E5E4",
+    "success": "#166534",
+    "warning": "#CA8A04",
+    "error": "#991B1B"
   },
   "typography": {
-    "heading_font": "Outfit",
-    "body_font": "DM Sans",
-    "mono_font": "JetBrains Mono",
-    "h1": "text-4xl sm:text-5xl font-black tracking-tighter",
-    "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
-    "h3": "text-xl sm:text-2xl font-semibold",
-    "body": "text-base leading-relaxed text-slate-800 dark:text-slate-200",
-    "small": "text-sm text-slate-500 dark:text-slate-400 uppercase tracking-widest"
+    "headings": {
+      "fontFamily": "Cabinet Grotesk, sans-serif",
+      "weights": ["500", "700", "800"],
+      "tracking": "tracking-tight",
+      "instruction": "Import Cabinet Grotesk from Fontshare in index.html"
+    },
+    "body": {
+      "fontFamily": "Manrope, sans-serif",
+      "weights": ["400", "500", "600"],
+      "tracking": "tracking-normal",
+      "instruction": "Import Manrope from Google Fonts in index.html"
+    }
   },
-  "layout_spacing": {
-    "container_padding": "p-6 md:p-8 lg:p-12",
-    "gap_primary": "gap-6 md:gap-8",
-    "grid_dashboard": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
-    "border_radius": "rounded-md md:rounded-lg",
-    "dashboard_sidebar": "w-64 flex-shrink-0 border-r border-border_light dark:border-border_dark"
+  "spacing_and_layout": {
+    "dashboard_grid": "Control Room Grid (grid-cols-1 md:grid-cols-3 lg:grid-cols-4), gap-6.",
+    "card_padding": "p-6",
+    "border_radius": "rounded-xl for main cards, rounded-lg for inner elements like inputs.",
+    "shadows": "Minimal. Use border-stone-200 instead of heavy shadows. On hover, use shadow-md with -translate-y-1 for interactive cards."
   },
   "components": {
-    "button": "rounded-md font-semibold transition-all hover:bg-opacity-90 active:scale-95 shadow-sm",
-    "card": "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-sm rounded-lg overflow-hidden",
-    "input": "border-slate-200 dark:border-zinc-800 focus:ring-2 focus:ring-blue-500 rounded-md bg-transparent",
-    "badges": "uppercase tracking-wider text-xs px-2.5 py-1 font-bold rounded-full"
+    "cards": "Flat background, 1px solid border-stone-200, no default shadow.",
+    "buttons": "Primary: bg-[#042F2E] text-white hover:bg-[#134E4A]. rounded-lg. font-medium.",
+    "inputs": "Shadcn standard but customized to rounded-lg, border-stone-200, focus:ring-[#042F2E]",
+    "tables": "Compact tables for deals/contacts. text-sm. left-aligned. Use Shadcn Table.",
+    "kanban": "Swimlanes with bg-[#F5F5F4], cards inside are bg-white with shadow-sm and border-stone-200. draggable.",
+    "navigation": "Sidebar preferred for CRM. bg-white border-r border-stone-200. Nav items hover:bg-[#F5F5F4]."
   },
-  "motion": {
-    "hover": "transition-all duration-200 ease-in-out",
-    "entrance": "animate-in fade-in slide-in-from-bottom-4 duration-500"
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "installation": "yarn add @phosphor-icons/react",
+    "usage": "Use Phosphor icons with 'weight=\"duotone\"' or 'weight=\"regular\"' for a premium tech feel."
   },
-  "icons_library": "lucide-react",
   "media": {
-    "logos": [
-      {
-        "url": "https://images.unsplash.com/photo-1771795220707-bcacbcfc48a1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxtaW5pbWFsaXN0JTIwYWJzdHJhY3QlMjBsb2dvJTIwd2hpdGUlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3NTQyMDExNXww&ixlib=rb-4.1.0&q=85",
-        "description": "Brand Logo (Abstract Wavy Pattern)",
-        "category": "logo"
-      }
-    ],
     "properties": [
       {
-        "url": "https://images.unsplash.com/photo-1706808849803-f61304e024ab?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc3NTQyMDExM3ww&ixlib=rb-4.1.0&q=85",
-        "description": "Modern House Exterior (Property Listing)",
-        "category": "property"
+        "url": "https://images.unsplash.com/photo-1613490493576-7fde63acd811?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "White and brown concrete building, for property detail/list"
       },
       {
-        "url": "https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc3NTQyMDExM3ww&ixlib=rb-4.1.0&q=85",
-        "description": "Modern House Exterior with large front yard (Property Listing)",
-        "category": "property"
+        "url": "https://images.unsplash.com/photo-1706808849780-7a04fbac83ef?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Modern house with pool, for property lists"
       },
       {
-        "url": "https://images.unsplash.com/photo-1706808849827-7366c098b317?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc3NTQyMDExM3ww&ixlib=rb-4.1.0&q=85",
-        "description": "Modern House Exterior with a pool (Property Listing)",
-        "category": "property"
-      },
-      {
-        "url": "https://images.pexels.com/photos/7031405/pexels-photo-7031405.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "description": "Contemporary House (Property Listing)",
-        "category": "property"
+        "url": "https://images.unsplash.com/photo-1670589953882-b94c9cb380f5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBsdXh1cnklMjBob3VzZSUyMGV4dGVyaW9yfGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Luxury home, for property lists"
       }
     ],
     "avatars": [
       {
-        "url": "https://images.unsplash.com/photo-1581065178047-8ee15951ede6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBidXNpbmVzcyUyMHBvcnRyYWl0fGVufDB8fHx8MTc3NTQyMDExNHww&ixlib=rb-4.1.0&q=85",
-        "description": "Agent / User Avatar (Woman in black blazer)",
-        "category": "avatar"
+        "url": "https://images.unsplash.com/photo-1560250097-0b93528c311a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMHByb2Zlc3Npb25hbCUyMGhlYWRzaG90fGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Man standing beside wall, agent profile"
       },
       {
-        "url": "https://images.unsplash.com/photo-1762522927402-f390672558d8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjBidXNpbmVzcyUyMHBvcnRyYWl0fGVufDB8fHx8MTc3NTQyMDExNHww&ixlib=rb-4.1.0&q=85",
-        "description": "Agent / User Avatar (Man in white collared shirt)",
-        "category": "avatar"
+        "url": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwyfHxidXNpbmVzcyUyMHByb2Zlc3Npb25hbCUyMGhlYWRzaG90fGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Woman business headshot, client avatar"
       },
       {
-        "url": "https://images.unsplash.com/photo-1629507208649-70919ca33793?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBidXNpbmVzcyUyMHBvcnRyYWl0fGVufDB8fHx8MTc3NTQyMDExNHww&ixlib=rb-4.1.0&q=85",
-        "description": "Agent / User Avatar (Man in blue button up)",
-        "category": "avatar"
+        "url": "https://images.unsplash.com/photo-1699899657680-421c2c2d5064?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwzfHxidXNpbmVzcyUyMHByb2Zlc3Npb25hbCUyMGhlYWRzaG90fGVufDB8fHx8MTc4MTY1ODM2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Woman with blonde hair, team member avatar"
+      }
+    ],
+    "backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1686100510540-4c29a46de6e9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBjb3Jwb3JhdGUlMjBvZmZpY2UlMjBpbnRlcmlvcnxlbnwwfHx8fDE3ODE2NTgzNjJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Modern office interior for Login/Auth background"
       }
     ]
   },
-  "instructions_to_main_agent": [
-    "Ensure complete responsive coverage for all layouts, prioritizing mobile-first rendering",
-    "Use data-testid on all interactive elements (buttons, inputs, filters, links) using kebab-case e.g. data-testid='login-button'",
-    "Provide clear implementation for .js files (not .tsx)",
-    "Kanban board and data tables must use robust empty states and loading skeletons",
-    "Enforce F-pattern layouts in Dashboard. Place crucial KPIs on top-left and actionable lists on the right",
-    "Shadcn components like Dialog, Select, Dropdown-menu must be heavily customized to fit the high-contrast professional SaaS aesthetic, replacing default Vercel-look with sharper rounded-md borders and strong hover states",
-    "Property matches and Lead scoring UI elements should highlight trust and success colors heavily",
-    "Apply Archetype 4 (Swiss & High Contrast): use high-contrast grayscales and bold primary/accent colors. No unnecessary gradients. Make it clean and function-first.",
-    "Implement light/dark mode fully on all pages using next-themes or direct tailwind dark variants",
-    "Ensure headings use 'Outfit' and body text uses 'DM Sans'. Import these via Google Fonts in index.html or global css."
+  "specific_instructions_to_main_agent": [
+    "CRITICAL: Do not use TypeScript (.tsx), use standard JavaScript (.jsx) for React components.",
+    "Add 'data-testid' to ALL interactive elements (buttons, inputs, specific cards). Example: data-testid='login-submit-button'.",
+    "Use Shadcn UI components but heavily customize the classes to match the Organic & Earthy theme (e.g., border-stone-200 instead of border-border).",
+    "For the Deal Pipeline, use a horizontal scrollable area with distinct Kanban swimlanes.",
+    "Use Recharts for the Dashboard KPIs (Weekly Trend, Lead Sources, Lead Status).",
+    "Never use placeholder URLs (like via.placeholder.com). Use the URLs provided in the media section.",
+    "Avoid Inter for headings. Include fonts properly in the index.html or global css."
   ]
 }
